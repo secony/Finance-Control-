@@ -14,7 +14,126 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      lancamentos: {
+        Row: {
+          ano: number
+          categoria: string | null
+          created_at: string
+          descricao: string | null
+          id: string
+          mes: string
+          semana: number | null
+          tipo: Database["public"]["Enums"]["lancamento_tipo"]
+          user_id: string
+          valor: number
+        }
+        Insert: {
+          ano: number
+          categoria?: string | null
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          mes: string
+          semana?: number | null
+          tipo: Database["public"]["Enums"]["lancamento_tipo"]
+          user_id: string
+          valor: number
+        }
+        Update: {
+          ano?: number
+          categoria?: string | null
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          mes?: string
+          semana?: number | null
+          tipo?: Database["public"]["Enums"]["lancamento_tipo"]
+          user_id?: string
+          valor?: number
+        }
+        Relationships: []
+      }
+      metas_mensais: {
+        Row: {
+          ano: number
+          created_at: string
+          id: string
+          mes: string
+          user_id: string
+          valor_meta: number
+        }
+        Insert: {
+          ano: number
+          created_at?: string
+          id?: string
+          mes: string
+          user_id: string
+          valor_meta: number
+        }
+        Update: {
+          ano?: number
+          created_at?: string
+          id?: string
+          mes?: string
+          user_id?: string
+          valor_meta?: number
+        }
+        Relationships: []
+      }
+      metas_nomeadas: {
+        Row: {
+          ano: number
+          created_at: string
+          id: string
+          nome: string
+          prazo_desejado: string | null
+          user_id: string
+          valor_alvo: number
+          valor_atual: number
+        }
+        Insert: {
+          ano: number
+          created_at?: string
+          id?: string
+          nome: string
+          prazo_desejado?: string | null
+          user_id: string
+          valor_alvo: number
+          valor_atual?: number
+        }
+        Update: {
+          ano?: number
+          created_at?: string
+          id?: string
+          nome?: string
+          prazo_desejado?: string | null
+          user_id?: string
+          valor_alvo?: number
+          valor_atual?: number
+        }
+        Relationships: []
+      }
+      saldos_iniciais: {
+        Row: {
+          ano: number
+          created_at: string
+          user_id: string
+          valor_inicial: number
+        }
+        Insert: {
+          ano: number
+          created_at?: string
+          user_id: string
+          valor_inicial?: number
+        }
+        Update: {
+          ano?: number
+          created_at?: string
+          user_id?: string
+          valor_inicial?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +142,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      lancamento_tipo: "gasto" | "receita" | "rendimento"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +269,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      lancamento_tipo: ["gasto", "receita", "rendimento"],
+    },
   },
 } as const
