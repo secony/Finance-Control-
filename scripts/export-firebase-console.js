@@ -18,7 +18,6 @@
   if (!key) return console.error('Não encontrei sessão do Firebase. Faça login no site antigo primeiro.');
   const user = JSON.parse(localStorage.getItem(key));
   const uid = user.uid;
-  const projectId = key.split(':')[2] ? null : null;
 
   // token de acesso (renova se preciso)
   const apiKey = key.split(':')[2].split(':')[0];
