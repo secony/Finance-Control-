@@ -261,10 +261,31 @@ export function MonthView({
 
       {/* Lançamentos */}
       <section className="flex flex-col gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Lançamentos do mês ({lancamentos.length})
-        </p>
-        {lancamentos.length === 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Lançamentos do mês ({totalTodos})
+          </p>
+          <ToggleGroup
+            type="single"
+            value={filtro}
+            onValueChange={(v) => { if (v) setFiltro(v as 'todos' | 'saidas' | 'entradas'); }}
+            variant="outline"
+            size="sm"
+            className="rounded-lg border bg-muted/30 p-0.5"
+            aria-label="Filtrar lançamentos"
+          >
+            <ToggleGroupItem value="todos" className="gap-1.5 rounded-md px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:border-primary">
+              Todos <span className="num text-muted-foreground data-[state=on]:text-primary-foreground">({totalTodos})</span>
+            </ToggleGroupItem>
+            <ToggleGroupItem value="saidas" className="gap-1.5 rounded-md px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:border-primary">
+              Saídas <span className="num text-muted-foreground data-[state=on]:text-primary-foreground">({totalSaidas})</span>
+            </ToggleGroupItem>
+            <ToggleGroupItem value="entradas" className="gap-1.5 rounded-md px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:border-primary">
+              Entradas <span className="num text-muted-foreground data-[state=on]:text-primary-foreground">({totalEntradas})</span>
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+        {lancamentosFiltrados.length === 0 ? (
           <EmptyState
             icon={Receipt}
             title="Nenhum lançamento neste mês"
