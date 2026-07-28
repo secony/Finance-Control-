@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowDownRight, ArrowUpRight, Download, FileText, Pencil, PiggyBank, Plus,
   Receipt, Target, Trash2, TrendingUp,
@@ -6,6 +6,7 @@ import {
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -53,6 +54,9 @@ export function MonthView({
   onNovoLancamento, onEditarLancamento, onEditarMeta, onChanged,
 }: Props) {
   const [toDelete, setToDelete] = useState<Lancamento | null>(null);
+  const [filtro, setFiltro] = useState<'todos' | 'saidas' | 'entradas'>('todos');
+  // Reseta o filtro para "Todos" sempre que o mês (ou ano) muda.
+  useEffect(() => { setFiltro('todos'); }, [mesId, ano]);
   const idx = MESES_IDS.indexOf(mesId);
   const mesNome = MESES_NOMES[idx];
   const c = computeMes(data, mesId);
@@ -69,6 +73,13 @@ export function MonthView({
     ...d.receitas.map((item) => ({ item, tipo: 'receitas' as const })),
     ...d.rendimentos.map((item) => ({ item, tipo: 'rendimentos' as const })),
   ];
+  const totalSaidas = d.gastos.length;
+  const totalEntradas = d.receitas.length + d.rendimentos.length;
+  const totalTodos = lancamentos.length;
+  const lancamentosFiltrados =
+    filtro === 'saidas' ? lancamentos.filter((l) => l.tipo === 'gastos')
+    : filtro === 'entradas' ? lancamentos.filter((l) => l.tipo !== 'gastos')
+    : lancamentos;
 
   async function confirmDelete() {
     if (!toDelete) return;
@@ -250,10 +261,31 @@ export function MonthView({
 
       {/* Lançamentos */}
       <section className="flex flex-col gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Lançamentos do mês ({lancamentos.length})
-        </p>
-        {lancamentos.length === 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Lançamentos do mês ({totalTodos})
+          </p>
+          <ToggleGroup
+            type="single"
+            value={filtro}
+            onValueChange={(v) => { if (v) setFiltro(v as 'todos' | 'saidas' | 'entradas'); }}
+            variant="outline"
+            size="sm"
+            className="rounded-lg border bg-muted/30 p-0.5"
+            aria-label="Filtrar lançamentos"
+          >
+            <ToggleGroupItem value="todos" className="gap-1.5 rounded-md px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:border-primary">
+              Todos <span className="num text-muted-foreground data-[state=on]:text-primary-foreground">({totalTodos})</span>
+            </ToggleGroupItem>
+            <ToggleGroupItem value="saidas" className="gap-1.5 rounded-md px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:border-primary">
+              Saídas <span className="num text-muted-foreground data-[state=on]:text-primary-foreground">({totalSaidas})</span>
+            </ToggleGroupItem>
+            <ToggleGroupItem value="entradas" className="gap-1.5 rounded-md px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:border-primary">
+              Entradas <span className="num text-muted-foreground data-[state=on]:text-primary-foreground">({totalEntradas})</span>
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+        {lancamentosFiltrados.length === 0 ? (
           <EmptyState
             icon={Receipt}
             title="Nenhum lançamento neste mês"
@@ -261,7 +293,7 @@ export function MonthView({
           />
         ) : (
           <div className="flex flex-col gap-2">
-            {lancamentos.map(({ item, tipo }) => {
+            {lancamentosFiltrados.map(({ item, tipo }) => {
               const isGasto = tipo === 'gastos';
               const Icon = isGasto ? catIcon(item.categoria) : tipo === 'receitas' ? ArrowUpRight : TrendingUp;
               const color = isGasto ? catColor(item.categoria) : 'var(--success)';
