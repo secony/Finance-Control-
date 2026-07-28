@@ -293,7 +293,7 @@ export function MonthView({
           />
         ) : (
           <div className="flex flex-col gap-2">
-            {lancamentos.map(({ item, tipo }) => {
+            {lancamentosFiltrados.map(({ item, tipo }) => {
               const isGasto = tipo === 'gastos';
               const Icon = isGasto ? catIcon(item.categoria) : tipo === 'receitas' ? ArrowUpRight : TrendingUp;
               const color = isGasto ? catColor(item.categoria) : 'var(--success)';
