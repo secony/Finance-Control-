@@ -1,27 +1,42 @@
-## Objetivo
+# Plano: Exportar dados do site antigo (Firebase) para o novo app
 
-Trazer os dados do site antigo (Firebase/Firestore) para o app novo, apenas de **janeiro a julho de 2026**: lançamentos (gastos, receitas, rendimentos), metas mensais, metas nomeadas e saldo inicial. Nada é apagado no Firebase.
+## Contexto
+O script `scripts/export-firebase-console.js` procura a sessão do Firebase no `localStorage` com a chave `firebase:authUser:`. No site antigo (`https://financeiro-2026-gold.vercel.app/`), tanto `localStorage` quanto `sessionStorage` estão vazios de chaves Firebase/Auth. Isso pode significar:
+- O usuário não está logado no site antigo.
+- O site antigo não usa Firebase Auth (ou usa outro provedor).
+- A sessão está em cookie `httpOnly`, IndexedDB, ou em outro formato não acessível pelo console.
 
-## O que preciso de você (2 passos)
+## Passos do plano
 
-1. **Criar a conta no app novo** (tela de login) e me avisar o e-mail usado. Vou usar esse e-mail para descobrir seu ID de usuário e vincular os dados a ele.
-2. **Me enviar os dados do Firebase** de uma destas formas (escolha a mais fácil):
-   - **A. Colar um JSON** — no site antigo logado, abrir o console do navegador e rodar um script que eu forneço; ele imprime todos os dados de 2026 em JSON, você copia e cola aqui. (Mais simples, sem chaves de acesso.)
-   - **B. Arquivo de export** — se você já tiver um export do Firestore em JSON, é só anexar aqui.
-   - **C. Service account** — usar o script `scripts/migrate-firestore.mjs` que já existe no projeto, rodando na sua máquina com a chave de serviço do Firebase. (Requer Node instalado e a chave JSON; a chave nunca entra no projeto.)
+1. **Verificar estado de autenticação no site antigo**
+   - Abrir `https://financeiro-2026-gold.vercel.app/` em um browser controlado.
+   - Confirmar se a página mostra o dashboard logado ou a tela de login.
+   - Se estiver deslogado, tentar login. Se não for possível, mudar estratégia.
 
-## O que eu faço
+2. **Investigar como o site antigo armazena sessão**
+   - Listar todas as chaves de `localStorage` e `sessionStorage` (não só as que contêm "firebase").
+   - Verificar se há cookies de autenticação.
+   - Inspecionar se `window.firebase` ou `window.firebaseConfig` existem.
+   - Identificar se o site usa Firebase Auth, email/senha própria, ou outro provedor.
 
-- Se A ou B: leio o JSON, converto para o formato das tabelas e insiro as linhas diretamente no banco do app (só os meses jan–jul/2026).
-- Se C: ajusto o script para filtrar só jan–jul/2026 e te passo o passo a passo do comando.
-- Depois da importação, confiro no app: totais por mês, saldo acumulado, metas e metas nomeadas batendo com o site antigo.
+3. **Adaptar o script de exportação**
+   - Se a sessão estiver em outro local (ex: cookie), ajustar o script para ler o token de lá.
+   - Se o site não expuser o token de forma acessível, criar uma alternativa que exporta os dados via DOM (lendo os valores já renderizados na tela) ou via service account do Firebase (se o usuário tiver acesso ao projeto).
 
-## Detalhes técnicos
+4. **Gerar e validar o JSON de exportação**
+   - Executar o script ajustado no console do site antigo.
+   - Garantir que o JSON contenha: lançamentos jan-jul/2026, metas mensais, metas nomeadas e saldo inicial.
+   - Validar estrutura e valores antes de importar.
 
-- Destino: `lancamentos` (tipo gasto/receita/rendimento, categoria, semana, valor, descrição, data), `metas_mensais`, `metas_nomeadas`, `saldos_iniciais`.
-- Import feito com `user_id` fixo (o seu), respeitando as regras de acesso já existentes.
-- Import idempotente: antes de reinserir, checo se já existem linhas de 2026 para evitar duplicatas.
+5. **Importar os dados no novo backend (Supabase)**
+   - Usar `SUPABASE_SERVICE_ROLE_KEY` já configurado no projeto para inserir os dados vinculados ao UID da conta `guilhermeseconeneves@gmail.com` no app novo.
+   - Fazer upsert em `metas_mensais` e inserção em `lancamentos`, `metas_nomeadas` e `saldos_iniciais`.
+   - Verificar no app novo se os dados aparecem corretamente na visão anual, mensal e de metas.
 
-## Próximo passo
+## Entregáveis
+- Script de exportação ajustado ou nova estratégia de extração.
+- Arquivo `export-2026.json` validado.
+- Dados importados no Supabase e confirmados visualmente no preview.
 
-Me diga qual opção (A, B ou C) prefere e o e-mail da conta nova — se for A, já te mando o script para colar no console do site antigo.
+## Observação
+Se o site antigo não estiver acessível ou não expuser a sessão de nenhuma forma, a alternativa será pedir o `service account` do Firebase para extrair os dados diretamente do Firestore.
