@@ -54,6 +54,9 @@ export function MonthView({
   onNovoLancamento, onEditarLancamento, onEditarMeta, onChanged,
 }: Props) {
   const [toDelete, setToDelete] = useState<Lancamento | null>(null);
+  const [filtro, setFiltro] = useState<'todos' | 'saidas' | 'entradas'>('todos');
+  // Reseta o filtro para "Todos" sempre que o mês (ou ano) muda.
+  useEffect(() => { setFiltro('todos'); }, [mesId, ano]);
   const idx = MESES_IDS.indexOf(mesId);
   const mesNome = MESES_NOMES[idx];
   const c = computeMes(data, mesId);
@@ -70,6 +73,13 @@ export function MonthView({
     ...d.receitas.map((item) => ({ item, tipo: 'receitas' as const })),
     ...d.rendimentos.map((item) => ({ item, tipo: 'rendimentos' as const })),
   ];
+  const totalSaidas = d.gastos.length;
+  const totalEntradas = d.receitas.length + d.rendimentos.length;
+  const totalTodos = lancamentos.length;
+  const lancamentosFiltrados =
+    filtro === 'saidas' ? lancamentos.filter((l) => l.tipo === 'gastos')
+    : filtro === 'entradas' ? lancamentos.filter((l) => l.tipo !== 'gastos')
+    : lancamentos;
 
   async function confirmDelete() {
     if (!toDelete) return;
