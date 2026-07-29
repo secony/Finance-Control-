@@ -60,7 +60,10 @@ function FinancePage() {
   if (!f.authReady) return <SplashScreen />;
   if (!f.uid) return <AuthScreen />;
 
-  const mesAtivo: MesId | null = view === 'anual' || view === 'goals' ? null : view;
+  const mesCorrente = MESES_IDS[new Date().getMonth()];
+  const mesAtivo: MesId | null =
+    view === 'anual' || view === 'goals' ? null : view === 'inicio' ? mesCorrente : view;
+
 
   function selectView(v: ViewId) {
     setView(v);

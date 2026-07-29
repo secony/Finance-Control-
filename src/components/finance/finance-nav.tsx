@@ -41,9 +41,13 @@ export function FinanceNav({ view, onSelect, mesesPreenchidos }: NavProps) {
       <span className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         Visão Geral
       </span>
+      <NavButton icon={Home} active={view === 'inicio'} onClick={() => onSelect('inicio')}>
+        Início
+      </NavButton>
       <NavButton icon={LayoutDashboard} active={view === 'anual'} onClick={() => onSelect('anual')}>
         Resumo Anual
       </NavButton>
+
 
       <span className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         Meses
