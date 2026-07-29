@@ -8,7 +8,9 @@ import { computeMes } from '@/lib/finance/logic';
 import { SplashScreen } from '@/components/finance/splash-screen';
 import { AuthScreen } from '@/components/finance/auth-screen';
 import { FinanceNav, type ViewId } from '@/components/finance/finance-nav';
+import { DashboardView } from '@/components/finance/dashboard-view';
 import { AnnualView } from '@/components/finance/annual-view';
+
 import { MonthView } from '@/components/finance/month-view';
 import { GoalsView } from '@/components/finance/goals-view';
 import { LancamentoModal, type LancamentoEditing } from '@/components/finance/lancamento-modal';
@@ -39,7 +41,7 @@ export const Route = createFileRoute('/')({
 
 function FinancePage() {
   const f = useFinance();
-  const [view, setView] = useState<ViewId>('anual');
+  const [view, setView] = useState<ViewId>('inicio');
   const [navOpen, setNavOpen] = useState(false);
 
   const [lancOpen, setLancOpen] = useState(false);
