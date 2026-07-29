@@ -147,7 +147,14 @@ function FinancePage() {
           <div className="mx-auto w-full max-w-7xl">
             {f.loading ? (
               <p className="animate-pulse py-20 text-center text-sm text-muted-foreground">Carregando dados…</p>
+            ) : view === 'inicio' ? (
+              <DashboardView
+                data={f.data} metas={f.metas} saldoInicial={f.saldoInicial}
+                onNovoLancamento={() => { setLancEditing(null); setLancOpen(true); }}
+                onVerMes={(m) => setView(m)}
+              />
             ) : view === 'anual' ? (
+
               <AnnualView
                 data={f.data} metas={f.metas} saldoInicial={f.saldoInicial} ano={f.ano}
                 onGoToMes={(m) => setView(m)}
