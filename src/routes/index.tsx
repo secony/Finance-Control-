@@ -8,7 +8,9 @@ import { computeMes } from '@/lib/finance/logic';
 import { SplashScreen } from '@/components/finance/splash-screen';
 import { AuthScreen } from '@/components/finance/auth-screen';
 import { FinanceNav, type ViewId } from '@/components/finance/finance-nav';
+import { DashboardView } from '@/components/finance/dashboard-view';
 import { AnnualView } from '@/components/finance/annual-view';
+
 import { MonthView } from '@/components/finance/month-view';
 import { GoalsView } from '@/components/finance/goals-view';
 import { LancamentoModal, type LancamentoEditing } from '@/components/finance/lancamento-modal';
@@ -39,7 +41,7 @@ export const Route = createFileRoute('/')({
 
 function FinancePage() {
   const f = useFinance();
-  const [view, setView] = useState<ViewId>('anual');
+  const [view, setView] = useState<ViewId>('inicio');
   const [navOpen, setNavOpen] = useState(false);
 
   const [lancOpen, setLancOpen] = useState(false);
@@ -60,7 +62,10 @@ function FinancePage() {
   if (!f.authReady) return <SplashScreen />;
   if (!f.uid) return <AuthScreen />;
 
-  const mesAtivo: MesId | null = view === 'anual' || view === 'goals' ? null : view;
+  const mesCorrente = MESES_IDS[new Date().getMonth()];
+  const mesAtivo: MesId | null =
+    view === 'anual' || view === 'goals' ? null : view === 'inicio' ? mesCorrente : view;
+
 
   function selectView(v: ViewId) {
     setView(v);
@@ -144,7 +149,14 @@ function FinancePage() {
           <div className="mx-auto w-full max-w-7xl">
             {f.loading ? (
               <p className="animate-pulse py-20 text-center text-sm text-muted-foreground">Carregando dados…</p>
+            ) : view === 'inicio' ? (
+              <DashboardView
+                data={f.data} metas={f.metas} saldoInicial={f.saldoInicial}
+                onNovoLancamento={() => { setLancEditing(null); setLancOpen(true); }}
+                onVerMes={(m) => setView(m)}
+              />
             ) : view === 'anual' ? (
+
               <AnnualView
                 data={f.data} metas={f.metas} saldoInicial={f.saldoInicial} ano={f.ano}
                 onGoToMes={(m) => setView(m)}
