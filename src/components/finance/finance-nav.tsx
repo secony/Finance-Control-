@@ -1,8 +1,9 @@
-import { CalendarDays, LayoutDashboard, Target } from 'lucide-react';
+import { CalendarDays, Home, LayoutDashboard, Target } from 'lucide-react';
 import { MESES_IDS, MESES_NOMES, type MesId } from '@/lib/finance/constants';
 import { cn } from '@/lib/utils';
 
-export type ViewId = 'anual' | 'goals' | MesId;
+export type ViewId = 'inicio' | 'anual' | 'goals' | MesId;
+
 
 interface NavProps {
   view: ViewId;
