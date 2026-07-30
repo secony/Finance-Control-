@@ -6,6 +6,7 @@ import {
 } from '@/lib/finance/constants';
 import { computeMes, computeSaldos, fmtVal, pct } from '@/lib/finance/logic';
 import { catColor, catIcon } from '@/lib/finance/theme';
+import { Reveal } from '@/components/ui/reveal';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -89,25 +90,25 @@ export function DashboardView({ data, metas, saldoInicial, onNovoLancamento, onV
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-14 pb-28 pt-2 lg:pb-10">
-      <header className="animate-fade-up stagger-1 flex flex-col gap-3">
+      <Reveal><header className="flex flex-col gap-3">
         <h1 className="font-display text-3xl font-bold leading-tight sm:text-4xl">
           {saudacao(now.getHours())}, Guilherme 👋
         </h1>
         <p className="text-base text-muted-foreground">{subtitulo}</p>
-      </header>
+      </header></Reveal>
 
       {!vazio ? (
         <>
-          <section className="animate-fade-up stagger-2 rounded-2xl border border-primary/30 bg-primary/5 p-6 sm:p-8">
+          <Reveal><section className="rounded-2xl border border-primary/30 bg-primary/5 p-6 sm:p-8">
             <p className="font-display text-xl font-semibold leading-relaxed sm:text-2xl">
               {insightPrincipal}
             </p>
             <p className="mt-3 text-sm text-muted-foreground">{insightAno}</p>
-          </section>
+          </section></Reveal>
 
-          <section className="animate-fade-up stagger-3 flex flex-col gap-4">
+          <section className="flex flex-col gap-4">
             {topCat ? (
-              <Card className="flex items-start gap-4 p-5">
+              <Reveal delay={0}><Card className="flex items-start gap-4 p-5">
                 {(() => {
                   const Icon = catIcon(topCat[0]);
                   const color = catColor(topCat[0]);
@@ -128,7 +129,7 @@ export function DashboardView({ data, metas, saldoInicial, onNovoLancamento, onV
             ) : null}
 
             {temMeta ? (
-              <Card className="flex items-start gap-4 p-5">
+              <Reveal delay={60}><Card className="flex items-start gap-4 p-5">
                 <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
                   <TrendingUp className="size-4" />
                 </span>
@@ -137,10 +138,10 @@ export function DashboardView({ data, metas, saldoInicial, onNovoLancamento, onV
                     ? <>Você passou da meta de <span className="num">{fmtVal(meta)}</span> em <span className="num font-semibold text-destructive">{fmtVal(c.totalGastos - meta)}</span>.</>
                     : <>Ainda cabem <span className="num font-semibold text-success">{fmtVal(meta - c.totalGastos)}</span> dentro da sua meta de <span className="num">{fmtVal(meta)}</span> para {mesNome}.</>}
                 </p>
-              </Card>
+              </Card></Reveal>
             ) : null}
 
-            <Card className="flex items-start gap-4 p-5">
+            <Reveal delay={120}><Card className="flex items-start gap-4 p-5">
               <span className={cn(
                 'mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl',
                 deltaSaldo >= 0 ? 'bg-success/15 text-success' : 'bg-destructive/15 text-destructive',
@@ -153,11 +154,11 @@ export function DashboardView({ data, metas, saldoInicial, onNovoLancamento, onV
                   ? <>, {deltaSaldo >= 0 ? 'um aumento' : 'uma queda'} de <span className="num">{fmtVal(Math.abs(deltaSaldo))}</span> em relação ao mês passado.</>
                   : <>, praticamente igual ao mês passado.</>}
               </p>
-            </Card>
+            </Card></Reveal>
           </section>
 
           {ultimos.length > 0 ? (
-            <section className="animate-fade-up stagger-4 flex flex-col gap-4">
+            <Reveal><section className="flex flex-col gap-4">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Por último</p>
               <div className="flex flex-col gap-4">
                 {ultimos.map(({ item, tipo }) => {
@@ -189,17 +190,17 @@ export function DashboardView({ data, metas, saldoInicial, onNovoLancamento, onV
               <Button variant="ghost" className="self-start text-primary" onClick={() => onVerMes(mesId)}>
                 <Receipt className="size-4" /> Ver {mesNome} completo
               </Button>
-            </section>
+            </section></Reveal>
           ) : null}
         </>
       ) : null}
 
-      <section className="animate-fade-up stagger-5 flex flex-col items-start gap-4 border-t border-border pt-8">
+      <Reveal><section className="flex flex-col items-start gap-4 border-t border-border pt-8">
         <p className="font-display text-lg font-semibold">Quer registrar algo agora?</p>
         <Button className="hidden lg:inline-flex" onClick={onNovoLancamento}>
           <Plus className="size-4" /> Novo Lançamento
         </Button>
-      </section>
+      </section></Reveal>
 
       <Button
         size="icon"
