@@ -125,7 +125,8 @@ export function DashboardView({ data, metas, saldoInicial, onNovoLancamento, onV
                   Seu maior gasto do mês foi com <strong className="font-semibold">{topCat[0]}</strong>:{' '}
                   <span className="num font-semibold">{fmtVal(topCat[1])}</span>, cerca de {pct(topCat[1], c.totalGastos)}% de tudo que saiu.
                 </p>
-              </Card>
+              </Card></Reveal>
+
             ) : null}
 
             {temMeta ? (
