@@ -89,7 +89,7 @@ export function DashboardView({ data, metas, saldoInicial, onNovoLancamento, onV
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-14 pb-28 pt-2 lg:pb-10">
-      <header className="flex flex-col gap-3">
+      <header className="animate-fade-up stagger-1 flex flex-col gap-3">
         <h1 className="font-display text-3xl font-bold leading-tight sm:text-4xl">
           {saudacao(now.getHours())}, Guilherme 👋
         </h1>
@@ -98,14 +98,14 @@ export function DashboardView({ data, metas, saldoInicial, onNovoLancamento, onV
 
       {!vazio ? (
         <>
-          <section className="rounded-2xl border border-primary/30 bg-primary/5 p-6 sm:p-8">
+          <section className="animate-fade-up stagger-2 rounded-2xl border border-primary/30 bg-primary/5 p-6 sm:p-8">
             <p className="font-display text-xl font-semibold leading-relaxed sm:text-2xl">
               {insightPrincipal}
             </p>
             <p className="mt-3 text-sm text-muted-foreground">{insightAno}</p>
           </section>
 
-          <section className="flex flex-col gap-4">
+          <section className="animate-fade-up stagger-3 flex flex-col gap-4">
             {topCat ? (
               <Card className="flex items-start gap-4 p-5">
                 {(() => {
@@ -157,7 +157,7 @@ export function DashboardView({ data, metas, saldoInicial, onNovoLancamento, onV
           </section>
 
           {ultimos.length > 0 ? (
-            <section className="flex flex-col gap-4">
+            <section className="animate-fade-up stagger-4 flex flex-col gap-4">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Por último</p>
               <div className="flex flex-col gap-4">
                 {ultimos.map(({ item, tipo }) => {
@@ -194,7 +194,7 @@ export function DashboardView({ data, metas, saldoInicial, onNovoLancamento, onV
         </>
       ) : null}
 
-      <section className="flex flex-col items-start gap-4 border-t border-border pt-8">
+      <section className="animate-fade-up stagger-5 flex flex-col items-start gap-4 border-t border-border pt-8">
         <p className="font-display text-lg font-semibold">Quer registrar algo agora?</p>
         <Button className="hidden lg:inline-flex" onClick={onNovoLancamento}>
           <Plus className="size-4" /> Novo Lançamento
