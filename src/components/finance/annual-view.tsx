@@ -8,6 +8,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 import { KpiCard } from './kpi-card';
+import { Reveal } from '@/components/ui/reveal';
 import { ProgressBar } from './progress-bar';
 import {
   CATS, MESES_IDS, MESES_NOMES, type AnoData, type MesId,
@@ -74,6 +75,7 @@ export function AnnualView({ data, metas, saldoInicial, ano, onGoToMes }: Props)
         </Button>
       </div>
 
+      <Reveal>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Total Entradas" value={fmtVal(totalEntradasAnual)} tone="success" sub="Ano até agora" />
         <KpiCard
@@ -86,8 +88,10 @@ export function AnnualView({ data, metas, saldoInicial, ano, onGoToMes }: Props)
         />
         <KpiCard label="Saldo Atual" value={fmtVal(saldoAtualAnual)} tone="accent" sub={`Partindo de ${fmtVal(saldoInicial)}`} />
       </div>
+      </Reveal>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.6fr_1fr]">
+        <Reveal className="min-w-0">
         <Card className="min-w-0 p-4">
           <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Saldo Acumulado — Evolução Mensal
@@ -122,7 +126,9 @@ export function AnnualView({ data, metas, saldoInicial, ano, onGoToMes }: Props)
             </ResponsiveContainer>
           </div>
         </Card>
+        </Reveal>
 
+        <Reveal className="min-w-0" delay={60}>
         <Card className="min-w-0 p-4">
           <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Gastos por Categoria — Acumulado Anual
@@ -156,10 +162,12 @@ export function AnnualView({ data, metas, saldoInicial, ano, onGoToMes }: Props)
             })}
           </div>
         </Card>
+        </Reveal>
       </div>
 
       {/* Tabela detalhada — desktop */}
-      <div className="hidden lg:block">
+      <Reveal className="hidden lg:block">
+      <div>
         <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Tabela Mensal Detalhada
         </p>
@@ -225,9 +233,11 @@ export function AnnualView({ data, metas, saldoInicial, ano, onGoToMes }: Props)
           </Table>
         </Card>
       </div>
+      </Reveal>
 
       {/* Cards por mês — mobile */}
-      <div className="lg:hidden">
+      <Reveal className="lg:hidden">
+      <div>
         <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Resumo por Mês</p>
         <div className="flex flex-col gap-2.5">
           {MESES_IDS.map((id, i) => {
@@ -275,6 +285,7 @@ export function AnnualView({ data, metas, saldoInicial, ano, onGoToMes }: Props)
           ) : null}
         </div>
       </div>
+      </Reveal>
     </div>
   );
 }
