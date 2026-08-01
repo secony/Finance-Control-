@@ -70,11 +70,13 @@ export function GoalsView({ ano, data, saldoInicial, metasNomeadas, onNova, onEd
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {metasNomeadas.map((m) => {
-            const p = calcularProgressoMeta({ valorAlvo: m.valorAlvo, valorAtual: m.valorAtual }, mediaEconomia);
+          {metasNomeadas.map((m, i) => {
+            const valorAtual = m.usaSaldoAtual ? saldoAtual : m.valorAtual;
+            const p = calcularProgressoMeta({ valorAlvo: m.valorAlvo, valorAtual }, mediaEconomia);
             const concluida = p.pct >= 100;
             return (
-              <Card key={m.id} className="flex flex-col gap-3 p-4 transition-colors hover:border-primary/40">
+              <Reveal key={m.id} delay={(i % 3) * 60} className="min-w-0">
+              <Card className="flex h-full flex-col gap-3 p-4 transition-colors hover:border-primary/40">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate font-display text-base font-bold">{m.nome}</p>
@@ -97,7 +99,7 @@ export function GoalsView({ ano, data, saldoInicial, metasNomeadas, onNova, onEd
 
                 <div className="flex items-end justify-between gap-2">
                   <span className={cn('num text-xl font-bold', concluida ? 'text-success' : 'text-primary')}>
-                    {fmtVal(m.valorAtual)}
+                    {fmtVal(valorAtual)}
                   </span>
                   <span className="num text-sm text-muted-foreground">de {fmtVal(m.valorAlvo)}</span>
                 </div>
@@ -117,7 +119,11 @@ export function GoalsView({ ano, data, saldoInicial, metasNomeadas, onNova, onEd
                         : `Faltam ${fmtVal(p.falta)}`}
                   </span>
                 </div>
+                {m.usaSaldoAtual ? (
+                  <p className="text-[11px] text-muted-foreground">Atualiza sozinha com o seu saldo atual</p>
+                ) : null}
               </Card>
+              </Reveal>
             );
           })}
         </div>
