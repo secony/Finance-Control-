@@ -88,9 +88,24 @@ export function GoalModal({ open, onOpenChange, uid, ano, editing, saldoAtual, o
             <div className="flex min-w-0 flex-col gap-1.5">
               <Label htmlFor="fGoalAtual">Já guardado (R$)</Label>
               <Input id="fGoalAtual" type="number" step="0.01" min="0" placeholder="0,00"
-                value={atual} onChange={(e) => setAtual(e.target.value)} />
+                disabled={usaSaldo}
+                value={usaSaldo ? String(saldoAtual.toFixed(2)) : atual}
+                onChange={(e) => setAtual(e.target.value)} />
             </div>
           </div>
+
+          <div className="flex items-start justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
+            <div className="min-w-0">
+              <Label htmlFor="fGoalUsaSaldo" className="cursor-pointer">Usar meu saldo atual automaticamente</Label>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {usaSaldo
+                  ? 'Atualizado automaticamente com seu saldo atual'
+                  : 'A meta acompanha sozinha o seu saldo acumulado'}
+              </p>
+            </div>
+            <Switch id="fGoalUsaSaldo" checked={usaSaldo} onCheckedChange={setUsaSaldo} />
+          </div>
+
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="fGoalPrazo">Prazo desejado (opcional)</Label>
             <Input id="fGoalPrazo" type="month" value={prazo} onChange={(e) => setPrazo(e.target.value)} />
