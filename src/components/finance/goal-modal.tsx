@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import type { MetaNomeada } from '@/lib/finance/constants';
 import { insertGoal, updateGoal } from '@/lib/finance/data';
 
@@ -16,14 +17,16 @@ interface Props {
   uid: string;
   ano: number;
   editing: MetaNomeada | null;
+  saldoAtual: number;
   onSaved: () => void;
 }
 
-export function GoalModal({ open, onOpenChange, uid, ano, editing, onSaved }: Props) {
+export function GoalModal({ open, onOpenChange, uid, ano, editing, saldoAtual, onSaved }: Props) {
   const [nome, setNome] = useState('');
   const [alvo, setAlvo] = useState('');
   const [atual, setAtual] = useState('');
   const [prazo, setPrazo] = useState('');
+  const [usaSaldo, setUsaSaldo] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -32,11 +35,12 @@ export function GoalModal({ open, onOpenChange, uid, ano, editing, onSaved }: Pr
     setAlvo(editing ? String(editing.valorAlvo || '') : '');
     setAtual(editing ? String(editing.valorAtual || '') : '');
     setPrazo(editing?.prazoDesejado ? editing.prazoDesejado.substring(0, 7) : '');
+    setUsaSaldo(!!editing?.usaSaldoAtual);
   }, [open, editing]);
 
   async function salvar() {
     const valorAlvo = parseFloat(alvo.replace(',', '.'));
-    const valorAtual = parseFloat(atual.replace(',', '.')) || 0;
+    const valorAtual = usaSaldo ? saldoAtual : (parseFloat(atual.replace(',', '.')) || 0);
     if (!nome.trim()) { toast.error('Informe o nome da meta.'); return; }
     if (!valorAlvo || valorAlvo <= 0) { toast.error('Informe um valor alvo válido.'); return; }
     setBusy(true);
@@ -44,6 +48,7 @@ export function GoalModal({ open, onOpenChange, uid, ano, editing, onSaved }: Pr
       const payload = {
         nome: nome.trim(), valorAlvo, valorAtual,
         prazoDesejado: prazo ? `${prazo}-01` : null,
+        usaSaldoAtual: usaSaldo,
       };
       if (editing) { await updateGoal(editing.id, payload); toast.success('Meta atualizada!'); }
       else { await insertGoal(uid, ano, payload); toast.success('Meta criada!'); }
@@ -83,9 +88,24 @@ export function GoalModal({ open, onOpenChange, uid, ano, editing, onSaved }: Pr
             <div className="flex min-w-0 flex-col gap-1.5">
               <Label htmlFor="fGoalAtual">Já guardado (R$)</Label>
               <Input id="fGoalAtual" type="number" step="0.01" min="0" placeholder="0,00"
-                value={atual} onChange={(e) => setAtual(e.target.value)} />
+                disabled={usaSaldo}
+                value={usaSaldo ? String(saldoAtual.toFixed(2)) : atual}
+                onChange={(e) => setAtual(e.target.value)} />
             </div>
           </div>
+
+          <div className="flex items-start justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
+            <div className="min-w-0">
+              <Label htmlFor="fGoalUsaSaldo" className="cursor-pointer">Usar meu saldo atual automaticamente</Label>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {usaSaldo
+                  ? 'Atualizado automaticamente com seu saldo atual'
+                  : 'A meta acompanha sozinha o seu saldo acumulado'}
+              </p>
+            </div>
+            <Switch id="fGoalUsaSaldo" checked={usaSaldo} onCheckedChange={setUsaSaldo} />
+          </div>
+
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="fGoalPrazo">Prazo desejado (opcional)</Label>
             <Input id="fGoalPrazo" type="month" value={prazo} onChange={(e) => setPrazo(e.target.value)} />

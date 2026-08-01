@@ -27,6 +27,7 @@ export interface MetaNomeada {
   valorAlvo: number;
   valorAtual: number;
   prazoDesejado: string | null;
+  usaSaldoAtual: boolean;
   created_at: string;
 }
 

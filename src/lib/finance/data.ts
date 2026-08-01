@@ -43,6 +43,7 @@ export async function fetchAno(userId: string, ano: number): Promise<{
     valorAlvo: Number(g.valor_alvo),
     valorAtual: Number(g.valor_atual),
     prazoDesejado: g.prazo_desejado,
+    usaSaldoAtual: !!g.usa_saldo_atual,
     created_at: g.created_at,
   }));
 
@@ -95,7 +96,7 @@ export async function deleteMetaMensal(userId: string, ano: number, mes: MesId) 
 }
 
 export async function insertGoal(userId: string, ano: number, payload: {
-  nome: string; valorAlvo: number; valorAtual: number; prazoDesejado: string | null;
+  nome: string; valorAlvo: number; valorAtual: number; prazoDesejado: string | null; usaSaldoAtual?: boolean;
 }) {
   const { error } = await supabase.from('metas_nomeadas').insert({
     user_id: userId, ano,
@@ -103,18 +104,20 @@ export async function insertGoal(userId: string, ano: number, payload: {
     valor_alvo: payload.valorAlvo,
     valor_atual: payload.valorAtual,
     prazo_desejado: payload.prazoDesejado,
+    usa_saldo_atual: payload.usaSaldoAtual ?? false,
   });
   if (error) throw error;
 }
 
 export async function updateGoal(id: string, payload: {
-  nome: string; valorAlvo: number; valorAtual: number; prazoDesejado: string | null;
+  nome: string; valorAlvo: number; valorAtual: number; prazoDesejado: string | null; usaSaldoAtual?: boolean;
 }) {
   const { error } = await supabase.from('metas_nomeadas').update({
     nome: payload.nome,
     valor_alvo: payload.valorAlvo,
     valor_atual: payload.valorAtual,
     prazo_desejado: payload.prazoDesejado,
+    usa_saldo_atual: payload.usaSaldoAtual ?? false,
   }).eq('id', id);
   if (error) throw error;
 }

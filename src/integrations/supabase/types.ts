@@ -87,6 +87,7 @@ export type Database = {
           id: string
           nome: string
           prazo_desejado: string | null
+          usa_saldo_atual: boolean
           user_id: string
           valor_alvo: number
           valor_atual: number
@@ -97,6 +98,7 @@ export type Database = {
           id?: string
           nome: string
           prazo_desejado?: string | null
+          usa_saldo_atual?: boolean
           user_id: string
           valor_alvo: number
           valor_atual?: number
@@ -107,6 +109,7 @@ export type Database = {
           id?: string
           nome?: string
           prazo_desejado?: string | null
+          usa_saldo_atual?: boolean
           user_id?: string
           valor_alvo?: number
           valor_atual?: number

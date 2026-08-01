@@ -15,6 +15,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 import { KpiCard } from './kpi-card';
+import { Reveal } from '@/components/ui/reveal';
 import { ProgressBar } from './progress-bar';
 import { EmptyState } from './empty-state';
 import type { LancamentoEditing } from './lancamento-modal';
@@ -121,6 +122,7 @@ export function MonthView({
         </Button>
       </div>
 
+      <Reveal>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Entradas" value={fmtVal(c.totalEntradas)} tone="success"
           sub={`Receita ${fmtVal(c.totalReceita)} · Rend. ${fmtVal(c.totalRend)}`} />
@@ -132,7 +134,9 @@ export function MonthView({
         <KpiCard label="Saldo Acumulado" value={fmtVal(saldos[mesId])} tone="accent"
           sub={`Anterior ${fmtVal(saldoAnterior)}`} />
       </div>
+      </Reveal>
 
+      <Reveal>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Meta do mês */}
         <Card className="flex flex-col gap-3 p-4">
@@ -202,8 +206,10 @@ export function MonthView({
           ) : null}
         </Card>
       </div>
+      </Reveal>
 
       {/* Gastos por categoria x semana */}
+      <Reveal className="min-w-0">
       <Card className="min-w-0 overflow-x-auto p-0">
         <div className="p-4 pb-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -258,8 +264,10 @@ export function MonthView({
           </TableBody>
         </Table>
       </Card>
+      </Reveal>
 
       {/* Lançamentos */}
+      <Reveal>
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -331,6 +339,7 @@ export function MonthView({
           </div>
         )}
       </section>
+      </Reveal>
 
       <AlertDialog open={!!toDelete} onOpenChange={(v) => !v && setToDelete(null)}>
         <AlertDialogContent>
