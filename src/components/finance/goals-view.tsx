@@ -9,8 +9,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { ProgressBar } from './progress-bar';
 import { EmptyState } from './empty-state';
+import { Reveal } from '@/components/ui/reveal';
 import { MESES_IDS, type AnoData, type MesId, type MetaNomeada } from '@/lib/finance/constants';
-import { calcularPrevisoes, calcularProgressoMeta, computeMes, fmtVal, formatMesAno } from '@/lib/finance/logic';
+import { calcularPrevisoes, calcularProgressoMeta, computeMes, computeSaldos, fmtVal, formatMesAno } from '@/lib/finance/logic';
 import { deleteGoal } from '@/lib/finance/data';
 import { cn } from '@/lib/utils';
 
