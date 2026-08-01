@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import type { MetaNomeada } from '@/lib/finance/constants';
 import { insertGoal, updateGoal } from '@/lib/finance/data';
 
@@ -16,14 +17,16 @@ interface Props {
   uid: string;
   ano: number;
   editing: MetaNomeada | null;
+  saldoAtual: number;
   onSaved: () => void;
 }
 
-export function GoalModal({ open, onOpenChange, uid, ano, editing, onSaved }: Props) {
+export function GoalModal({ open, onOpenChange, uid, ano, editing, saldoAtual, onSaved }: Props) {
   const [nome, setNome] = useState('');
   const [alvo, setAlvo] = useState('');
   const [atual, setAtual] = useState('');
   const [prazo, setPrazo] = useState('');
+  const [usaSaldo, setUsaSaldo] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -32,11 +35,12 @@ export function GoalModal({ open, onOpenChange, uid, ano, editing, onSaved }: Pr
     setAlvo(editing ? String(editing.valorAlvo || '') : '');
     setAtual(editing ? String(editing.valorAtual || '') : '');
     setPrazo(editing?.prazoDesejado ? editing.prazoDesejado.substring(0, 7) : '');
+    setUsaSaldo(!!editing?.usaSaldoAtual);
   }, [open, editing]);
 
   async function salvar() {
     const valorAlvo = parseFloat(alvo.replace(',', '.'));
-    const valorAtual = parseFloat(atual.replace(',', '.')) || 0;
+    const valorAtual = usaSaldo ? saldoAtual : (parseFloat(atual.replace(',', '.')) || 0);
     if (!nome.trim()) { toast.error('Informe o nome da meta.'); return; }
     if (!valorAlvo || valorAlvo <= 0) { toast.error('Informe um valor alvo válido.'); return; }
     setBusy(true);
@@ -44,6 +48,7 @@ export function GoalModal({ open, onOpenChange, uid, ano, editing, onSaved }: Pr
       const payload = {
         nome: nome.trim(), valorAlvo, valorAtual,
         prazoDesejado: prazo ? `${prazo}-01` : null,
+        usaSaldoAtual: usaSaldo,
       };
       if (editing) { await updateGoal(editing.id, payload); toast.success('Meta atualizada!'); }
       else { await insertGoal(uid, ano, payload); toast.success('Meta criada!'); }
