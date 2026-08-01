@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Gem, LogOut, Menu } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useFinance } from '@/hooks/use-finance';
 import { MESES_IDS, type MesId, type MetaNomeada } from '@/lib/finance/constants';
-import { computeMes } from '@/lib/finance/logic';
+import { computeMes, computeSaldos } from '@/lib/finance/logic';
 import { SplashScreen } from '@/components/finance/splash-screen';
 import { AuthScreen } from '@/components/finance/auth-screen';
 import { FinanceNav, type ViewId } from '@/components/finance/finance-nav';
