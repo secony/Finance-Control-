@@ -43,6 +43,7 @@ export async function fetchAno(userId: string, ano: number): Promise<{
     valorAlvo: Number(g.valor_alvo),
     valorAtual: Number(g.valor_atual),
     prazoDesejado: g.prazo_desejado,
+    usaSaldoAtual: !!g.usa_saldo_atual,
     created_at: g.created_at,
   }));
 
