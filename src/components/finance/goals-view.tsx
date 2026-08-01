@@ -32,6 +32,8 @@ export function GoalsView({ ano, data, saldoInicial, metasNomeadas, onNova, onEd
     const c = computeMes(data, id); return c.totalEntradas > 0 || c.totalGastos > 0;
   }) as MesId | undefined;
   const { mediaEconomia } = calcularPrevisoes(data, saldoInicial, ultimoComDados ?? MESES_IDS[0]);
+  const saldos = computeSaldos(data, saldoInicial);
+  const saldoAtual = saldos[MESES_IDS[new Date().getMonth()]];
 
   async function confirmDelete() {
     if (!toDelete) return;
