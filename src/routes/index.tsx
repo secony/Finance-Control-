@@ -200,7 +200,7 @@ function FinancePage() {
       />
       <GoalModal
         open={goalOpen} onOpenChange={setGoalOpen} uid={f.uid} ano={f.ano}
-        editing={goalEditing} onSaved={f.reload}
+        editing={goalEditing} saldoAtual={saldoAtual} onSaved={f.reload}
       />
     </div>
   );
