@@ -63,6 +63,7 @@ function FinancePage() {
   if (!f.uid) return <AuthScreen />;
 
   const mesCorrente = MESES_IDS[new Date().getMonth()];
+  const saldoAtual = computeSaldos(f.data, f.saldoInicial)[mesCorrente];
   const mesAtivo: MesId | null =
     view === 'anual' || view === 'goals' ? null : view === 'inicio' ? mesCorrente : view;
 
