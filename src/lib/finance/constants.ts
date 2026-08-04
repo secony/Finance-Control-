@@ -17,8 +17,40 @@ export interface Lancamento {
   semana: number | null;
   valor: number;
   descricao: string;
+  recorrenteId: string | null;
   created_at: string;
 }
+
+export interface Recorrente {
+  id: string;
+  tipo: Tipo;
+  categoria: string | null;
+  valor: number;
+  descricao: string;
+  semana: number | null;
+  ativo: boolean;
+  created_at: string;
+}
+
+export interface MetaCategoria {
+  id: string;
+  ano: number;
+  mes: MesId;
+  categoria: string;
+  valorLimite: number;
+}
+
+export interface AjusteSaldo {
+  id: string;
+  ano: number;
+  mes: MesId;
+  valorInformado: number;
+  valorCalculado: number;
+  diferenca: number;
+  motivo: string | null;
+  created_at: string;
+}
+
 
 export interface MetaNomeada {
   id: string;

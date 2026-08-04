@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { emptyAno, type AnoData, type MesId, type MetaNomeada } from '@/lib/finance/constants';
+import {
+  emptyAno, type AjusteSaldo, type AnoData, type MesId, type MetaCategoria,
+  type MetaNomeada, type Recorrente,
+} from '@/lib/finance/constants';
 import { computeSaldos } from '@/lib/finance/logic';
 import { fetchAno, subscribeRealtime } from '@/lib/finance/data';
 
@@ -14,6 +17,9 @@ export interface FinanceState {
   metas: Record<string, number>;
   setMetas: React.Dispatch<React.SetStateAction<Record<string, number>>>;
   metasNomeadas: MetaNomeada[];
+  metasCategorias: MetaCategoria[];
+  recorrentes: Recorrente[];
+  ajustes: AjusteSaldo[];
   saldoInicial: number;
   loading: boolean;
   reload: () => Promise<void>;
@@ -27,10 +33,15 @@ export function useFinance(): FinanceState {
   const [data, setData] = useState<AnoData>(() => emptyAno());
   const [metas, setMetas] = useState<Record<string, number>>({});
   const [metasNomeadas, setMetasNomeadas] = useState<MetaNomeada[]>([]);
+  const [metasCategorias, setMetasCategorias] = useState<MetaCategoria[]>([]);
+  const [recorrentes, setRecorrentes] = useState<Recorrente[]>([]);
+  const [ajustes, setAjustes] = useState<AjusteSaldo[]>([]);
   const [loading, setLoading] = useState(true);
   const saldoAnoRef = useRef<Record<number, number>>({});
   const [saldoInicial, setSaldoInicial] = useState(0);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Token de sequência: descarta respostas de reloads antigos que chegam atrasadas.
+  const reqRef = useRef(0);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_ev, session) => {
@@ -44,6 +55,9 @@ export function useFinance(): FinanceState {
         setData(emptyAno());
         setMetas({});
         setMetasNomeadas([]);
+        setMetasCategorias([]);
+        setRecorrentes([]);
+        setAjustes([]);
       }
     });
     supabase.auth.getSession().then(({ data: d }) => {
@@ -54,15 +68,21 @@ export function useFinance(): FinanceState {
 
   const reload = useCallback(async () => {
     if (!uid) return;
+    const token = ++reqRef.current;
     const res = await fetchAno(uid, ano);
+    // Uma resposta mais nova já chegou — descarta esta.
+    if (token !== reqRef.current) return;
     setData(res.data);
     setMetas(res.metas);
     setMetasNomeadas(res.metasNomeadas);
+    setMetasCategorias(res.metasCategorias);
+    setRecorrentes(res.recorrentes);
+    setAjustes(res.ajustes);
     const inicial = res.saldoInicial > 0 || saldoAnoRef.current[ano] === undefined
       ? res.saldoInicial
       : saldoAnoRef.current[ano];
     saldoAnoRef.current[ano] = inicial;
-    const s = computeSaldos(res.data, inicial);
+    const s = computeSaldos(res.data, inicial, res.ajustes);
     if (saldoAnoRef.current[ano + 1] === undefined) saldoAnoRef.current[ano + 1] = s['dez' as MesId];
     setSaldoInicial(inicial);
     setLoading(false);
@@ -92,6 +112,6 @@ export function useFinance(): FinanceState {
 
   return {
     authReady, uid, email, ano, setAno, data, metas, setMetas,
-    metasNomeadas, saldoInicial, loading, reload,
+    metasNomeadas, metasCategorias, recorrentes, ajustes, saldoInicial, loading, reload,
   };
 }

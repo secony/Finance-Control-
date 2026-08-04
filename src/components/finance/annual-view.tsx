@@ -11,7 +11,7 @@ import { KpiCard } from './kpi-card';
 import { Reveal } from '@/components/ui/reveal';
 import { ProgressBar } from './progress-bar';
 import {
-  CATS, MESES_IDS, MESES_NOMES, type AnoData, type MesId,
+  CATS, MESES_IDS, MESES_NOMES, type AjusteSaldo, type AnoData, type MesId,
 } from '@/lib/finance/constants';
 import { computeMes, computeSaldos, fmt, fmtVal, getMeta, pct } from '@/lib/finance/logic';
 import { CAT_LUCIDE, CAT_VARS } from '@/lib/finance/theme';
@@ -22,12 +22,13 @@ interface Props {
   data: AnoData;
   metas: Record<string, number>;
   saldoInicial: number;
+  ajustes: AjusteSaldo[];
   ano: number;
   onGoToMes: (mes: MesId) => void;
 }
 
-export function AnnualView({ data, metas, saldoInicial, ano, onGoToMes }: Props) {
-  const saldos = computeSaldos(data, saldoInicial);
+export function AnnualView({ data, metas, saldoInicial, ajustes, ano, onGoToMes }: Props) {
+  const saldos = computeSaldos(data, saldoInicial, ajustes);
   const computedAll = MESES_IDS.map((id) => computeMes(data, id));
   const ultimo = [...MESES_IDS].reverse().find((id) => {
     const c = computeMes(data, id); return c.totalEntradas > 0 || c.totalGastos > 0;
