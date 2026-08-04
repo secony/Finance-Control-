@@ -1,17 +1,26 @@
 import { supabase } from '@/integrations/supabase/client';
-import { MESES_IDS, emptyAno, type AnoData, type Lancamento, type MesId, type MetaNomeada, type Tipo } from './constants';
+import {
+  emptyAno, type AjusteSaldo, type AnoData, type Lancamento, type MesId,
+  type MetaCategoria, type MetaNomeada, type Recorrente, type Tipo,
+} from './constants';
 
 export async function fetchAno(userId: string, ano: number): Promise<{
   data: AnoData;
   metas: Record<string, number>;
   metasNomeadas: MetaNomeada[];
+  metasCategorias: MetaCategoria[];
+  recorrentes: Recorrente[];
+  ajustes: AjusteSaldo[];
   saldoInicial: number;
 }> {
-  const [lancRes, metaRes, goalRes, saldoRes] = await Promise.all([
+  const [lancRes, metaRes, goalRes, saldoRes, catRes, recRes, ajusteRes] = await Promise.all([
     supabase.from('lancamentos').select('*').eq('ano', ano).eq('user_id', userId).order('created_at', { ascending: true }),
     supabase.from('metas_mensais').select('*').eq('ano', ano).eq('user_id', userId),
     supabase.from('metas_nomeadas').select('*').eq('ano', ano).eq('user_id', userId).order('created_at', { ascending: true }),
     supabase.from('saldos_iniciais').select('*').eq('ano', ano).eq('user_id', userId).maybeSingle(),
+    supabase.from('metas_categorias').select('*').eq('ano', ano).eq('user_id', userId),
+    supabase.from('lancamentos_recorrentes').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
+    supabase.from('ajustes_saldo').select('*').eq('ano', ano).eq('user_id', userId).order('created_at', { ascending: true }),
   ]);
 
   const data = emptyAno();
@@ -26,6 +35,7 @@ export async function fetchAno(userId: string, ano: number): Promise<{
       semana: row.semana,
       valor: Number(row.valor),
       descricao: row.descricao || '',
+      recorrenteId: row.recorrente_id ?? null,
       created_at: row.created_at,
     };
     if (row.tipo === 'gasto') data[mes].gastos.push(lanc);
@@ -47,14 +57,44 @@ export async function fetchAno(userId: string, ano: number): Promise<{
     created_at: g.created_at,
   }));
 
+  const metasCategorias: MetaCategoria[] = (catRes.data || []).map((m: any) => ({
+    id: m.id,
+    ano: m.ano,
+    mes: m.mes as MesId,
+    categoria: m.categoria,
+    valorLimite: Number(m.valor_limite),
+  }));
+
+  const recorrentes: Recorrente[] = (recRes.data || []).map((r: any) => ({
+    id: r.id,
+    tipo: r.tipo,
+    categoria: r.categoria,
+    valor: Number(r.valor),
+    descricao: r.descricao || '',
+    semana: r.semana,
+    ativo: !!r.ativo,
+    created_at: r.created_at,
+  }));
+
+  const ajustes: AjusteSaldo[] = (ajusteRes.data || []).map((a: any) => ({
+    id: a.id,
+    ano: a.ano,
+    mes: a.mes as MesId,
+    valorInformado: Number(a.valor_informado),
+    valorCalculado: Number(a.valor_calculado_na_hora),
+    diferenca: Number(a.diferenca),
+    motivo: a.motivo,
+    created_at: a.created_at,
+  }));
+
   let saldoInicial = 0;
   if (saldoRes.data) saldoInicial = Number(saldoRes.data.valor_inicial);
 
-  return { data, metas, metasNomeadas, saldoInicial };
+  return { data, metas, metasNomeadas, metasCategorias, recorrentes, ajustes, saldoInicial };
 }
 
 export async function insertLancamento(userId: string, ano: number, mes: MesId, tipo: Tipo, payload: {
-  valor: number; descricao?: string; categoria?: string | null; semana?: number | null;
+  valor: number; descricao?: string; categoria?: string | null; semana?: number | null; recorrenteId?: string | null;
 }) {
   const { error } = await supabase.from('lancamentos').insert({
     user_id: userId, ano, mes, tipo,
@@ -62,9 +102,100 @@ export async function insertLancamento(userId: string, ano: number, mes: MesId, 
     descricao: payload.descricao || '',
     categoria: payload.categoria ?? null,
     semana: payload.semana ?? null,
+    recorrente_id: payload.recorrenteId ?? null,
   });
   if (error) throw error;
 }
+
+/* ---------- Lançamentos recorrentes (gastos fixos) ---------- */
+
+export async function insertRecorrente(userId: string, tipo: Tipo, payload: {
+  valor: number; descricao?: string; categoria?: string | null; semana?: number | null;
+}): Promise<string> {
+  const { data, error } = await supabase.from('lancamentos_recorrentes').insert({
+    user_id: userId, tipo,
+    valor: payload.valor,
+    descricao: payload.descricao || '',
+    categoria: payload.categoria ?? null,
+    semana: payload.semana ?? null,
+  }).select('id').single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+export async function updateRecorrente(id: string, payload: Partial<{
+  valor: number; descricao: string; categoria: string | null; semana: number | null; ativo: boolean;
+}>) {
+  const { error } = await supabase.from('lancamentos_recorrentes').update(payload).eq('id', id);
+  if (error) throw error;
+}
+
+export async function deleteRecorrente(id: string) {
+  const { error } = await supabase.from('lancamentos_recorrentes').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function lancarRecorrentes(userId: string, ano: number, mes: MesId, recs: Recorrente[]) {
+  if (!recs.length) return;
+  const { error } = await supabase.from('lancamentos').insert(
+    recs.map((r) => ({
+      user_id: userId, ano, mes, tipo: r.tipo,
+      valor: r.valor,
+      descricao: r.descricao || '',
+      categoria: r.tipo === 'gasto' ? r.categoria : null,
+      semana: r.tipo === 'rendimento' ? null : (r.semana ?? 1),
+      recorrente_id: r.id,
+    })),
+  );
+  if (error) throw error;
+}
+
+/* ---------- Orçamento por categoria ---------- */
+
+export async function upsertMetaCategoria(userId: string, ano: number, mes: MesId, categoria: string, valor: number) {
+  const { error } = await supabase.from('metas_categorias')
+    .upsert({ user_id: userId, ano, mes, categoria, valor_limite: valor }, { onConflict: 'user_id,ano,mes,categoria' });
+  if (error) throw error;
+}
+
+export async function deleteMetaCategoria(userId: string, ano: number, mes: MesId, categoria: string) {
+  const { error } = await supabase.from('metas_categorias').delete()
+    .eq('user_id', userId).eq('ano', ano).eq('mes', mes).eq('categoria', categoria);
+  if (error) throw error;
+}
+
+/* ---------- Ajustes de saldo ---------- */
+
+export async function insertAjusteSaldo(userId: string, ano: number, mes: MesId, payload: {
+  valorInformado: number; valorCalculado: number; diferenca: number; motivo: string | null;
+}) {
+  const { error } = await supabase.from('ajustes_saldo').insert({
+    user_id: userId, ano, mes,
+    valor_informado: payload.valorInformado,
+    valor_calculado_na_hora: payload.valorCalculado,
+    diferenca: payload.diferenca,
+    motivo: payload.motivo,
+  });
+  if (error) throw error;
+}
+
+export async function deleteAjusteSaldo(id: string) {
+  const { error } = await supabase.from('ajustes_saldo').delete().eq('id', id);
+  if (error) throw error;
+}
+
+/** Recorrências ativas ainda sem lançamento correspondente no mês informado. */
+export function recorrentesPendentes(recorrentes: Recorrente[], data: AnoData, mes: MesId): Recorrente[] {
+  const doMes = [...data[mes].gastos, ...data[mes].receitas, ...data[mes].rendimentos];
+  return recorrentes.filter((r) => {
+    if (!r.ativo) return false;
+    return !doMes.some((l) => (
+      l.recorrenteId === r.id
+      || (l.tipo === r.tipo && (l.categoria ?? null) === (r.tipo === 'gasto' ? r.categoria ?? null : null) && Math.abs(l.valor - r.valor) < 0.005)
+    ));
+  });
+}
+
 
 export async function updateLancamento(id: string, payload: {
   valor: number; descricao?: string; categoria?: string | null; semana?: number | null;
@@ -133,6 +264,9 @@ export function subscribeRealtime(userId: string, onChange: () => void) {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'metas_mensais', filter: `user_id=eq.${userId}` }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'metas_nomeadas', filter: `user_id=eq.${userId}` }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'saldos_iniciais', filter: `user_id=eq.${userId}` }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'lancamentos_recorrentes', filter: `user_id=eq.${userId}` }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'metas_categorias', filter: `user_id=eq.${userId}` }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'ajustes_saldo', filter: `user_id=eq.${userId}` }, onChange)
     .subscribe();
   return () => { supabase.removeChannel(ch); };
 }

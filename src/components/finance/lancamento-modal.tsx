@@ -11,8 +11,10 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 import { CATS, MESES_IDS, MESES_NOMES, type MesId, type Tipo, type Lancamento } from '@/lib/finance/constants';
-import { insertLancamento, updateLancamento } from '@/lib/finance/data';
+import { insertLancamento, insertRecorrente, updateLancamento } from '@/lib/finance/data';
+
 
 export interface LancamentoEditing {
   mesId: MesId;
@@ -39,6 +41,7 @@ export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, 
   const [valor, setValor] = useState('');
   const [descricao, setDescricao] = useState('');
   const [busy, setBusy] = useState(false);
+  const [repetir, setRepetir] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -49,12 +52,14 @@ export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, 
       setSemana(String(item.semana || 1));
       setValor(String(item.valor ?? ''));
       setDescricao(item.descricao || '');
+      setRepetir(false);
     } else {
       setTab('gasto');
       setCategoria(CATS[0]);
       setSemana('1');
       setValor('');
       setDescricao('');
+      setRepetir(false);
     }
   }, [open, editing]);
 
@@ -77,8 +82,12 @@ export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, 
         await updateLancamento(editing.item.id, payload);
         toast.success('Lançamento atualizado!');
       } else {
-        await insertLancamento(uid, ano, mes as MesId, tab, payload);
-        toast.success('Lançamento salvo!');
+        let recorrenteId: string | null = null;
+        if (repetir) {
+          recorrenteId = await insertRecorrente(uid, tab, payload);
+        }
+        await insertLancamento(uid, ano, mes as MesId, tab, { ...payload, recorrenteId });
+        toast.success(repetir ? 'Lançamento salvo e marcado como fixo!' : 'Lançamento salvo!');
       }
       onOpenChange(false);
       onSaved();
@@ -163,6 +172,17 @@ export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, 
               onKeyDown={(e) => { if (e.key === 'Enter') salvar(); }}
             />
           </div>
+          {!editing ? (
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-muted/20 px-3 py-2.5">
+              <Checkbox checked={repetir} onCheckedChange={(v) => setRepetir(v === true)} />
+              <span className="min-w-0 text-sm">
+                Repetir todo mês
+                <span className="block text-xs text-muted-foreground">
+                  Cria um lançamento fixo — você confirma o lançamento em cada mês.
+                </span>
+              </span>
+            </label>
+          ) : null}
         </div>
 
         <DialogFooter>

@@ -20,7 +20,8 @@ import { ProgressBar } from './progress-bar';
 import { EmptyState } from './empty-state';
 import type { LancamentoEditing } from './lancamento-modal';
 import {
-  CATS, MESES_IDS, MESES_NOMES, type AnoData, type Lancamento, type MesId, type MetaNomeada,
+  CATS, MESES_IDS, MESES_NOMES, type AjusteSaldo, type AnoData, type Lancamento, type MesId,
+  type MetaCategoria, type MetaNomeada, type Recorrente,
 } from '@/lib/finance/constants';
 import {
   calcularPrevisoes, calcularScore, computeMes, computeSaldos, explicarScore, fmt, fmtVal, getMeta, pct,
@@ -28,14 +29,19 @@ import {
 import { CAT_LUCIDE, CAT_VARS, catColor, catIcon } from '@/lib/finance/theme';
 import { exportarCSV, exportarPDF } from '@/lib/finance/export';
 import { deleteLancamento } from '@/lib/finance/data';
+import { RecorrentesAviso } from './recorrentes-aviso';
 import { cn } from '@/lib/utils';
 
 interface Props {
+  uid: string;
   mesId: MesId;
   ano: number;
   data: AnoData;
   metas: Record<string, number>;
   metasNomeadas: MetaNomeada[];
+  metasCategorias: MetaCategoria[];
+  recorrentes: Recorrente[];
+  ajustes: AjusteSaldo[];
   saldoInicial: number;
   onNovoLancamento: () => void;
   onEditarLancamento: (e: LancamentoEditing) => void;
@@ -51,7 +57,7 @@ const scoreLabel = (s: number) =>
   s >= 85 ? 'Excelente' : s >= 70 ? 'Muito bom' : s >= 55 ? 'Bom' : s >= 40 ? 'Regular' : 'Precisa atenção';
 
 export function MonthView({
-  mesId, ano, data, metas, metasNomeadas, saldoInicial,
+  uid, mesId, ano, data, metas, metasNomeadas, metasCategorias, recorrentes, ajustes, saldoInicial,
   onNovoLancamento, onEditarLancamento, onEditarMeta, onChanged,
 }: Props) {
   const [toDelete, setToDelete] = useState<Lancamento | null>(null);
@@ -61,7 +67,7 @@ export function MonthView({
   const idx = MESES_IDS.indexOf(mesId);
   const mesNome = MESES_NOMES[idx];
   const c = computeMes(data, mesId);
-  const saldos = computeSaldos(data, saldoInicial);
+  const saldos = computeSaldos(data, saldoInicial, ajustes);
   const saldoAnterior = idx === 0 ? saldoInicial : saldos[MESES_IDS[idx - 1]];
   const meta = getMeta(metas, mesId);
   const bateuMeta = c.economiaReal >= meta;
@@ -121,6 +127,9 @@ export function MonthView({
           <FileText className="size-4" /> Relatório PDF
         </Button>
       </div>
+
+      <RecorrentesAviso uid={uid} ano={ano} mesId={mesId} data={data}
+        recorrentes={recorrentes} onChanged={onChanged} />
 
       <Reveal>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -222,6 +231,8 @@ export function MonthView({
               <TableHead>Categoria</TableHead>
               {[1, 2, 3, 4].map((w) => <TableHead key={w} className="text-right">Sem {w}</TableHead>)}
               <TableHead className="text-right">Total</TableHead>
+              <TableHead className="text-right">Limite</TableHead>
+              <TableHead className="min-w-32">Uso do limite</TableHead>
               <TableHead className="text-right">%</TableHead>
             </TableRow>
           </TableHeader>
@@ -230,6 +241,10 @@ export function MonthView({
               const weeks = c.catWeeks[cat];
               const total = weeks.reduce((a, b) => a + b, 0);
               const Icon = CAT_LUCIDE[i];
+              const limite = metasCategorias.find((m) => m.mes === mesId && m.categoria === cat)?.valorLimite;
+              const usoPct = limite && limite > 0 ? (total / limite) * 100 : 0;
+              const estourou = !!limite && total > limite;
+              const perto = !!limite && !estourou && usoPct >= 90;
               return (
                 <TableRow key={cat}>
                   <TableCell>
@@ -244,7 +259,29 @@ export function MonthView({
                   {weeks.map((v, w) => (
                     <TableCell key={w} className={cn('num text-right text-xs', v === 0 && 'text-muted-foreground')}>{fmt(v)}</TableCell>
                   ))}
-                  <TableCell className="num text-right text-xs font-semibold">{fmt(total)}</TableCell>
+                  <TableCell className={cn('num text-right text-xs font-semibold',
+                    estourou && 'text-destructive', perto && 'text-warning')}>{fmt(total)}</TableCell>
+                  <TableCell className="num text-right text-xs text-muted-foreground">
+                    {limite ? fmtVal(limite) : '—'}
+                  </TableCell>
+                  <TableCell className="min-w-32">
+                    {limite ? (
+                      <div className="flex flex-col gap-1">
+                        <ProgressBar pct={usoPct}
+                          color={estourou ? 'var(--destructive)' : perto ? 'var(--warning)' : 'var(--success)'} />
+                        <span className={cn('num text-[10px]',
+                          estourou ? 'text-destructive' : perto ? 'text-warning' : 'text-muted-foreground')}>
+                          {estourou
+                            ? `Estourou ${fmtVal(total - limite)}`
+                            : perto
+                              ? `Faltam ${fmtVal(limite - total)} p/ estourar`
+                              : `${Math.round(usoPct)}% do limite`}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-[10px] text-muted-foreground">Sem limite</span>
+                    )}
+                  </TableCell>
                   <TableCell className="num text-right text-xs text-muted-foreground">
                     {c.totalGastos > 0 ? pct(total, c.totalGastos) + '%' : '—'}
                   </TableCell>
@@ -259,6 +296,8 @@ export function MonthView({
                 </TableCell>
               ))}
               <TableCell className="num text-right text-xs font-bold text-destructive">{fmt(c.totalGastos)}</TableCell>
+              <TableCell />
+              <TableCell />
               <TableCell className="text-right text-xs text-muted-foreground">100%</TableCell>
             </TableRow>
           </TableBody>

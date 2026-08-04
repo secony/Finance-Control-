@@ -16,6 +16,9 @@ import { GoalsView } from '@/components/finance/goals-view';
 import { LancamentoModal, type LancamentoEditing } from '@/components/finance/lancamento-modal';
 import { MetaMensalModal } from '@/components/finance/meta-mensal-modal';
 import { GoalModal } from '@/components/finance/goal-modal';
+import { RecorrentesView } from '@/components/finance/recorrentes-view';
+import { ReportsView } from '@/components/finance/reports-view';
+import { AjusteSaldoModal } from '@/components/finance/ajuste-saldo-modal';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -49,6 +52,8 @@ function FinancePage() {
   const [metaOpen, setMetaOpen] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
   const [goalEditing, setGoalEditing] = useState<MetaNomeada | null>(null);
+  const [ajusteOpen, setAjusteOpen] = useState(false);
+  const [mesRelatorio, setMesRelatorio] = useState<MesId>(MESES_IDS[new Date().getMonth()]);
 
   const mesesPreenchidos = useMemo(() => {
     const r: Record<string, boolean> = {};
@@ -63,9 +68,9 @@ function FinancePage() {
   if (!f.uid) return <AuthScreen />;
 
   const mesCorrente = MESES_IDS[new Date().getMonth()];
-  const saldoAtual = computeSaldos(f.data, f.saldoInicial)[mesCorrente];
-  const mesAtivo: MesId | null =
-    view === 'anual' || view === 'goals' ? null : view === 'inicio' ? mesCorrente : view;
+  const saldoAtual = computeSaldos(f.data, f.saldoInicial, f.ajustes)[mesCorrente];
+  const ehMes = (MESES_IDS as readonly string[]).includes(view);
+  const mesAtivo: MesId | null = ehMes ? (view as MesId) : mesCorrente;
 
 
   function selectView(v: ViewId) {
@@ -152,27 +157,45 @@ function FinancePage() {
               <p className="animate-pulse py-20 text-center text-sm text-muted-foreground">Carregando dados…</p>
             ) : view === 'inicio' ? (
               <DashboardView
-                data={f.data} metas={f.metas} saldoInicial={f.saldoInicial}
+                uid={f.uid} ano={f.ano} data={f.data} metas={f.metas}
+                recorrentes={f.recorrentes} ajustes={f.ajustes} saldoInicial={f.saldoInicial}
                 onNovoLancamento={() => { setLancEditing(null); setLancOpen(true); }}
                 onVerMes={(m) => setView(m)}
+                onConferirSaldo={() => setAjusteOpen(true)}
+                onChanged={f.reload}
               />
             ) : view === 'anual' ? (
 
               <AnnualView
-                data={f.data} metas={f.metas} saldoInicial={f.saldoInicial} ano={f.ano}
+                data={f.data} metas={f.metas} saldoInicial={f.saldoInicial} ajustes={f.ajustes} ano={f.ano}
                 onGoToMes={(m) => setView(m)}
               />
             ) : view === 'goals' ? (
               <GoalsView
-                ano={f.ano} data={f.data} saldoInicial={f.saldoInicial} metasNomeadas={f.metasNomeadas}
+                ano={f.ano} data={f.data} saldoInicial={f.saldoInicial} ajustes={f.ajustes}
+                metasNomeadas={f.metasNomeadas}
                 onNova={() => { setGoalEditing(null); setGoalOpen(true); }}
                 onEditar={(m) => { setGoalEditing(m); setGoalOpen(true); }}
                 onChanged={f.reload}
               />
+            ) : view === 'fixos' ? (
+              <RecorrentesView
+                recorrentes={f.recorrentes}
+                onNovo={() => { setLancEditing(null); setLancOpen(true); }}
+                onChanged={f.reload}
+              />
+            ) : view === 'relatorios' ? (
+              <ReportsView
+                ano={f.ano} data={f.data} metas={f.metas} metasNomeadas={f.metasNomeadas}
+                ajustes={f.ajustes} saldoInicial={f.saldoInicial}
+                mesSelecionado={mesRelatorio} onMesChange={setMesRelatorio}
+                onConferirSaldo={() => setAjusteOpen(true)}
+              />
             ) : (
               <MonthView
-                mesId={view} ano={f.ano} data={f.data} metas={f.metas}
-                metasNomeadas={f.metasNomeadas} saldoInicial={f.saldoInicial}
+                uid={f.uid} mesId={view as MesId} ano={f.ano} data={f.data} metas={f.metas}
+                metasNomeadas={f.metasNomeadas} metasCategorias={f.metasCategorias}
+                recorrentes={f.recorrentes} ajustes={f.ajustes} saldoInicial={f.saldoInicial}
                 onNovoLancamento={() => { setLancEditing(null); setLancOpen(true); }}
                 onEditarLancamento={(e) => { setLancEditing(e); setLancOpen(true); }}
                 onEditarMeta={() => setMetaOpen(true)}
@@ -190,6 +213,8 @@ function FinancePage() {
       <MetaMensalModal
         open={metaOpen} onOpenChange={setMetaOpen} uid={f.uid} ano={f.ano}
         mesId={mesAtivo} metaAtual={mesAtivo ? f.metas[mesAtivo] : undefined}
+        metasCategorias={f.metasCategorias}
+        onChanged={f.reload}
         onSaved={(mes, valor) => {
           f.setMetas((prev) => {
             const next = { ...prev };
@@ -201,6 +226,10 @@ function FinancePage() {
       <GoalModal
         open={goalOpen} onOpenChange={setGoalOpen} uid={f.uid} ano={f.ano}
         editing={goalEditing} saldoAtual={saldoAtual} onSaved={f.reload}
+      />
+      <AjusteSaldoModal
+        open={ajusteOpen} onOpenChange={setAjusteOpen} uid={f.uid} ano={f.ano}
+        mesId={mesCorrente} saldoCalculado={saldoAtual} ajustes={f.ajustes} onSaved={f.reload}
       />
     </div>
   );

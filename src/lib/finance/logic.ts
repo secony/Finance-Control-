@@ -1,4 +1,4 @@
-import { CATS, MESES_IDS, META_PADRAO, type AnoData, type MesId } from './constants';
+import { CATS, MESES_IDS, META_PADRAO, type AjusteSaldo, type AnoData, type MesId } from './constants';
 
 export const fmt = (v: number) => v === 0 ? '—' : 'R$' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const fmtVal = (v: number) => 'R$' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -33,15 +33,18 @@ export function computeMes(data: AnoData, mesId: MesId): ComputedMes {
   return { totalGastos, totalReceita, totalRend, totalEntradas, economiaReal, catWeeks };
 }
 
-export function computeSaldos(data: AnoData, saldoInicial: number) {
+export function computeSaldos(data: AnoData, saldoInicial: number, ajustes: AjusteSaldo[] = []) {
   const saldos: Record<MesId, number> = {} as Record<MesId, number>;
   let acumulado = saldoInicial;
   MESES_IDS.forEach((id) => {
+    // Ajustes de reconciliação valem a partir do mês em que foram registrados.
+    ajustes.forEach((a) => { if (a.mes === id) acumulado += a.diferenca; });
     acumulado += computeMes(data, id).economiaReal;
     saldos[id] = acumulado;
   });
   return saldos;
 }
+
 
 export function getMeta(metas: Record<string, number>, mesId: MesId) {
   return metas[mesId] ?? META_PADRAO;

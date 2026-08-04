@@ -1,20 +1,28 @@
-import { Plus, Receipt, TrendingUp, ArrowUpRight } from 'lucide-react';
+import { Plus, Receipt, Scale, TrendingUp, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
-  MESES_IDS, MESES_NOMES, type AnoData, type Lancamento, type MesId,
+  MESES_IDS, MESES_NOMES, type AjusteSaldo, type AnoData, type Lancamento, type MesId,
+  type Recorrente,
 } from '@/lib/finance/constants';
 import { computeMes, computeSaldos, fmtVal, pct } from '@/lib/finance/logic';
 import { catColor, catIcon } from '@/lib/finance/theme';
 import { Reveal } from '@/components/ui/reveal';
+import { RecorrentesAviso } from './recorrentes-aviso';
 import { cn } from '@/lib/utils';
 
 interface Props {
+  uid: string;
+  ano: number;
   data: AnoData;
   metas: Record<string, number>;
+  recorrentes: Recorrente[];
+  ajustes: AjusteSaldo[];
   saldoInicial: number;
   onNovoLancamento: () => void;
   onVerMes: (m: MesId) => void;
+  onConferirSaldo: () => void;
+  onChanged: () => void;
 }
 
 type Row = { item: Lancamento; tipo: 'gastos' | 'receitas' | 'rendimentos' };
@@ -35,14 +43,17 @@ function quando(iso: string, now: Date) {
   return 'Há algum tempo';
 }
 
-export function DashboardView({ data, metas, saldoInicial, onNovoLancamento, onVerMes }: Props) {
+export function DashboardView({
+  uid, ano, data, metas, recorrentes, ajustes, saldoInicial,
+  onNovoLancamento, onVerMes, onConferirSaldo, onChanged,
+}: Props) {
   const now = new Date();
   const mesIdx = now.getMonth();
   const mesId = MESES_IDS[mesIdx];
   const mesNome = MESES_NOMES[mesIdx];
 
   const c = computeMes(data, mesId);
-  const saldos = computeSaldos(data, saldoInicial);
+  const saldos = computeSaldos(data, saldoInicial, ajustes);
   const saldoAtual = saldos[mesId];
   const saldoAnterior = mesIdx > 0 ? saldos[MESES_IDS[mesIdx - 1]] : saldoInicial;
   const deltaSaldo = saldoAtual - saldoAnterior;
@@ -96,6 +107,11 @@ export function DashboardView({ data, metas, saldoInicial, onNovoLancamento, onV
         </h1>
         <p className="text-base text-muted-foreground">{subtitulo}</p>
       </header></Reveal>
+
+      <Reveal>
+        <RecorrentesAviso uid={uid} ano={ano} mesId={mesId} data={data}
+          recorrentes={recorrentes} onChanged={onChanged} />
+      </Reveal>
 
       {!vazio ? (
         <>
@@ -156,6 +172,12 @@ export function DashboardView({ data, metas, saldoInicial, onNovoLancamento, onV
                   : <>, praticamente igual ao mês passado.</>}
               </p>
             </Card></Reveal>
+
+            <Reveal delay={180}>
+              <Button variant="outline" size="sm" className="self-start" onClick={onConferirSaldo}>
+                <Scale className="size-4" /> Conferir saldo
+              </Button>
+            </Reveal>
           </section>
 
           {ultimos.length > 0 ? (

@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      ajustes_saldo: {
+        Row: {
+          ano: number
+          created_at: string
+          diferenca: number
+          id: string
+          mes: string
+          motivo: string | null
+          user_id: string
+          valor_calculado_na_hora: number
+          valor_informado: number
+        }
+        Insert: {
+          ano: number
+          created_at?: string
+          diferenca: number
+          id?: string
+          mes: string
+          motivo?: string | null
+          user_id: string
+          valor_calculado_na_hora: number
+          valor_informado: number
+        }
+        Update: {
+          ano?: number
+          created_at?: string
+          diferenca?: number
+          id?: string
+          mes?: string
+          motivo?: string | null
+          user_id?: string
+          valor_calculado_na_hora?: number
+          valor_informado?: number
+        }
+        Relationships: []
+      }
       lancamentos: {
         Row: {
           ano: number
@@ -22,6 +58,7 @@ export type Database = {
           descricao: string | null
           id: string
           mes: string
+          recorrente_id: string | null
           semana: number | null
           tipo: Database["public"]["Enums"]["lancamento_tipo"]
           user_id: string
@@ -34,6 +71,7 @@ export type Database = {
           descricao?: string | null
           id?: string
           mes: string
+          recorrente_id?: string | null
           semana?: number | null
           tipo: Database["public"]["Enums"]["lancamento_tipo"]
           user_id: string
@@ -46,10 +84,85 @@ export type Database = {
           descricao?: string | null
           id?: string
           mes?: string
+          recorrente_id?: string | null
           semana?: number | null
           tipo?: Database["public"]["Enums"]["lancamento_tipo"]
           user_id?: string
           valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lancamentos_recorrente_id_fkey"
+            columns: ["recorrente_id"]
+            isOneToOne: false
+            referencedRelation: "lancamentos_recorrentes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lancamentos_recorrentes: {
+        Row: {
+          ativo: boolean
+          categoria: string | null
+          created_at: string
+          descricao: string
+          id: string
+          semana: number | null
+          tipo: Database["public"]["Enums"]["lancamento_tipo"]
+          user_id: string
+          valor: number
+        }
+        Insert: {
+          ativo?: boolean
+          categoria?: string | null
+          created_at?: string
+          descricao?: string
+          id?: string
+          semana?: number | null
+          tipo: Database["public"]["Enums"]["lancamento_tipo"]
+          user_id: string
+          valor: number
+        }
+        Update: {
+          ativo?: boolean
+          categoria?: string | null
+          created_at?: string
+          descricao?: string
+          id?: string
+          semana?: number | null
+          tipo?: Database["public"]["Enums"]["lancamento_tipo"]
+          user_id?: string
+          valor?: number
+        }
+        Relationships: []
+      }
+      metas_categorias: {
+        Row: {
+          ano: number
+          categoria: string
+          created_at: string
+          id: string
+          mes: string
+          user_id: string
+          valor_limite: number
+        }
+        Insert: {
+          ano: number
+          categoria: string
+          created_at?: string
+          id?: string
+          mes: string
+          user_id: string
+          valor_limite: number
+        }
+        Update: {
+          ano?: number
+          categoria?: string
+          created_at?: string
+          id?: string
+          mes?: string
+          user_id?: string
+          valor_limite?: number
         }
         Relationships: []
       }

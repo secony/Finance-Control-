@@ -7,8 +7,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { MESES_IDS, MESES_NOMES, type MesId } from '@/lib/finance/constants';
-import { deleteMetaMensal, upsertMetaMensal } from '@/lib/finance/data';
+import {
+  CATS, MESES_IDS, MESES_NOMES, type MesId, type MetaCategoria,
+} from '@/lib/finance/constants';
+import {
+  deleteMetaCategoria, deleteMetaMensal, upsertMetaCategoria, upsertMetaMensal,
+} from '@/lib/finance/data';
+import { CAT_LUCIDE, CAT_VARS } from '@/lib/finance/theme';
 
 interface Props {
   open: boolean;
@@ -17,16 +22,28 @@ interface Props {
   ano: number;
   mesId: MesId | null;
   metaAtual?: number;
+  metasCategorias: MetaCategoria[];
   onSaved: (mes: MesId, valor: number | null) => void;
+  onChanged: () => void;
 }
 
-export function MetaMensalModal({ open, onOpenChange, uid, ano, mesId, metaAtual, onSaved }: Props) {
+export function MetaMensalModal({
+  open, onOpenChange, uid, ano, mesId, metaAtual, metasCategorias, onSaved, onChanged,
+}: Props) {
   const [valor, setValor] = useState('');
+  const [limites, setLimites] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (open) setValor(metaAtual != null ? String(metaAtual) : '');
-  }, [open, metaAtual]);
+    if (!open) return;
+    setValor(metaAtual != null ? String(metaAtual) : '');
+    const l: Record<string, string> = {};
+    CATS.forEach((c) => {
+      const m = metasCategorias.find((x) => x.mes === mesId && x.categoria === c);
+      l[c] = m ? String(m.valorLimite) : '';
+    });
+    setLimites(l);
+  }, [open, metaAtual, mesId, metasCategorias]);
 
   async function salvar() {
     if (!mesId) return;
@@ -40,8 +57,21 @@ export function MetaMensalModal({ open, onOpenChange, uid, ano, mesId, metaAtual
         await upsertMetaMensal(uid, ano, mesId, v);
         onSaved(mesId, v);
       }
+
+      for (const cat of CATS) {
+        const bruto = (limites[cat] ?? '').replace(',', '.');
+        const lim = parseFloat(bruto);
+        const existente = metasCategorias.find((x) => x.mes === mesId && x.categoria === cat);
+        if (!lim || lim <= 0) {
+          if (existente) await deleteMetaCategoria(uid, ano, mesId, cat);
+        } else if (!existente || existente.valorLimite !== lim) {
+          await upsertMetaCategoria(uid, ano, mesId, cat, lim);
+        }
+      }
+
       onOpenChange(false);
       toast.success('Meta salva!');
+      onChanged();
     } catch (e) {
       toast.error('Erro ao salvar meta: ' + (e as Error).message);
     } finally {
@@ -51,7 +81,7 @@ export function MetaMensalModal({ open, onOpenChange, uid, ano, mesId, metaAtual
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-display">Meta de Economia</DialogTitle>
           <DialogDescription>
@@ -69,6 +99,34 @@ export function MetaMensalModal({ open, onOpenChange, uid, ano, mesId, metaAtual
             Deixe em branco para usar o padrão de R$500,00
           </p>
         </div>
+
+        <div className="flex flex-col gap-2 border-t border-border pt-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Orçamento por categoria (opcional)
+          </p>
+          <div className="flex flex-col gap-2">
+            {CATS.map((cat, i) => {
+              const Icon = CAT_LUCIDE[i];
+              return (
+                <div key={cat} className="grid grid-cols-[minmax(0,1fr)_7.5rem] items-center gap-2">
+                  <span className="flex min-w-0 items-center gap-2 text-sm">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-md"
+                      style={{ background: `color-mix(in oklab, ${CAT_VARS[i]} 18%, transparent)`, color: CAT_VARS[i] }}>
+                      <Icon className="size-3" />
+                    </span>
+                    <span className="truncate">{cat}</span>
+                  </span>
+                  <Input
+                    type="number" step="0.01" min="0" placeholder="—"
+                    value={limites[cat] ?? ''}
+                    onChange={(e) => setLimites((p) => ({ ...p, [cat]: e.target.value }))}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button onClick={salvar} disabled={busy}>

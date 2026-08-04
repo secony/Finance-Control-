@@ -10,7 +10,7 @@ import {
 import { ProgressBar } from './progress-bar';
 import { EmptyState } from './empty-state';
 import { Reveal } from '@/components/ui/reveal';
-import { MESES_IDS, type AnoData, type MesId, type MetaNomeada } from '@/lib/finance/constants';
+import { MESES_IDS, type AjusteSaldo, type AnoData, type MesId, type MetaNomeada } from '@/lib/finance/constants';
 import { calcularPrevisoes, calcularProgressoMeta, computeMes, computeSaldos, fmtVal, formatMesAno } from '@/lib/finance/logic';
 import { deleteGoal } from '@/lib/finance/data';
 import { cn } from '@/lib/utils';
@@ -19,20 +19,21 @@ interface Props {
   ano: number;
   data: AnoData;
   saldoInicial: number;
+  ajustes: AjusteSaldo[];
   metasNomeadas: MetaNomeada[];
   onNova: () => void;
   onEditar: (m: MetaNomeada) => void;
   onChanged: () => void;
 }
 
-export function GoalsView({ ano, data, saldoInicial, metasNomeadas, onNova, onEditar, onChanged }: Props) {
+export function GoalsView({ ano, data, saldoInicial, ajustes, metasNomeadas, onNova, onEditar, onChanged }: Props) {
   const [toDelete, setToDelete] = useState<MetaNomeada | null>(null);
 
   const ultimoComDados = [...MESES_IDS].reverse().find((id) => {
     const c = computeMes(data, id); return c.totalEntradas > 0 || c.totalGastos > 0;
   }) as MesId | undefined;
   const { mediaEconomia } = calcularPrevisoes(data, saldoInicial, ultimoComDados ?? MESES_IDS[0]);
-  const saldos = computeSaldos(data, saldoInicial);
+  const saldos = computeSaldos(data, saldoInicial, ajustes);
   const saldoAtual = saldos[MESES_IDS[new Date().getMonth()]];
 
   async function confirmDelete() {
