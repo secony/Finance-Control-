@@ -36,6 +36,8 @@ export async function fetchAno(userId: string, ano: number): Promise<{
       valor: Number(row.valor),
       descricao: row.descricao || '',
       recorrenteId: row.recorrente_id ?? null,
+      origem: (row.origem === 'open_finance' ? 'open_finance' : 'manual'),
+      pluggyTransactionId: row.pluggy_transaction_id ?? null,
       created_at: row.created_at,
     };
     if (row.tipo === 'gasto') data[mes].gastos.push(lanc);
