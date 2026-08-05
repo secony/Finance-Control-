@@ -126,6 +126,7 @@ export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, 
                 <Select value={categoria} onValueChange={setCategoria}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
+                    <SelectItem value={SEM_CATEGORIA}>Sem categoria</SelectItem>
                     {CATS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                   </SelectContent>
                 </Select>

@@ -18,6 +18,7 @@ import { MetaMensalModal } from '@/components/finance/meta-mensal-modal';
 import { GoalModal } from '@/components/finance/goal-modal';
 import { RecorrentesView } from '@/components/finance/recorrentes-view';
 import { ReportsView } from '@/components/finance/reports-view';
+import { ContasView } from '@/components/finance/contas-view';
 import { AjusteSaldoModal } from '@/components/finance/ajuste-saldo-modal';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -184,6 +185,8 @@ function FinancePage() {
                 onNovo={() => { setLancEditing(null); setLancOpen(true); }}
                 onChanged={f.reload}
               />
+            ) : view === 'contas' ? (
+              <ContasView uid={f.uid} onChanged={f.reload} />
             ) : view === 'relatorios' ? (
               <ReportsView
                 ano={f.ano} data={f.data} metas={f.metas} metasNomeadas={f.metasNomeadas}
