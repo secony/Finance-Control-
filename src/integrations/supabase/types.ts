@@ -50,6 +50,39 @@ export type Database = {
         }
         Relationships: []
       }
+      contas_bancarias: {
+        Row: {
+          created_at: string
+          id: string
+          instituicao: string
+          pluggy_account_id: string
+          pluggy_item_id: string
+          tipo_conta: string | null
+          ultima_sincronizacao: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          instituicao: string
+          pluggy_account_id: string
+          pluggy_item_id: string
+          tipo_conta?: string | null
+          ultima_sincronizacao?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          instituicao?: string
+          pluggy_account_id?: string
+          pluggy_item_id?: string
+          tipo_conta?: string | null
+          ultima_sincronizacao?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       lancamentos: {
         Row: {
           ano: number
@@ -58,6 +91,8 @@ export type Database = {
           descricao: string | null
           id: string
           mes: string
+          origem: string
+          pluggy_transaction_id: string | null
           recorrente_id: string | null
           semana: number | null
           tipo: Database["public"]["Enums"]["lancamento_tipo"]
@@ -71,6 +106,8 @@ export type Database = {
           descricao?: string | null
           id?: string
           mes: string
+          origem?: string
+          pluggy_transaction_id?: string | null
           recorrente_id?: string | null
           semana?: number | null
           tipo: Database["public"]["Enums"]["lancamento_tipo"]
@@ -84,6 +121,8 @@ export type Database = {
           descricao?: string | null
           id?: string
           mes?: string
+          origem?: string
+          pluggy_transaction_id?: string | null
           recorrente_id?: string | null
           semana?: number | null
           tipo?: Database["public"]["Enums"]["lancamento_tipo"]
