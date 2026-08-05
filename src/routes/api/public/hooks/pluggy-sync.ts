@@ -6,8 +6,9 @@ export const Route = createFileRoute('/api/public/hooks/pluggy-sync')({
     handlers: {
       POST: async ({ request }) => {
         const apikey = request.headers.get('apikey') ?? '';
-        const expected = process.env['SUPABASE_ANON_KEY'] ?? process.env['SUPABASE_PUBLISHABLE_KEY'] ?? '';
-        if (!expected || apikey !== expected) {
+        const aceitos = [process.env['SUPABASE_ANON_KEY'], process.env['SUPABASE_PUBLISHABLE_KEY']]
+          .filter((k): k is string => !!k);
+        if (!aceitos.length || !aceitos.includes(apikey)) {
           return new Response(JSON.stringify({ error: 'Unauthorized' }), {
             status: 401,
             headers: { 'Content-Type': 'application/json' },
