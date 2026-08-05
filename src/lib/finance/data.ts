@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import {
   emptyAno, type AjusteSaldo, type AnoData, type Lancamento, type MesId,
-  type MetaCategoria, type MetaNomeada, type Recorrente, type Tipo,
+  type ContaBancaria, type MetaCategoria, type MetaNomeada, type Recorrente, type Tipo,
 } from './constants';
 
 export async function fetchAno(userId: string, ano: number): Promise<{
@@ -36,6 +36,8 @@ export async function fetchAno(userId: string, ano: number): Promise<{
       valor: Number(row.valor),
       descricao: row.descricao || '',
       recorrenteId: row.recorrente_id ?? null,
+      origem: (row.origem === 'open_finance' ? 'open_finance' : 'manual'),
+      pluggyTransactionId: row.pluggy_transaction_id ?? null,
       created_at: row.created_at,
     };
     if (row.tipo === 'gasto') data[mes].gastos.push(lanc);
@@ -280,4 +282,39 @@ export function translateAuthError(msg: string, code?: string): string {
   if (m.includes('invalid email')) return 'E-mail inválido.';
   if (m.includes('email not confirmed')) return 'E-mail ainda não confirmado.';
   return 'Erro: ' + msg;
+}
+
+/* ---------- Contas bancárias (Open Finance / Pluggy) ---------- */
+
+export async function fetchContas(userId: string): Promise<ContaBancaria[]> {
+  const { data, error } = await supabase.from('contas_bancarias').select('*')
+    .eq('user_id', userId).order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data || []).map((c: any) => ({
+    id: c.id,
+    pluggyItemId: c.pluggy_item_id,
+    pluggyAccountId: c.pluggy_account_id,
+    instituicao: c.instituicao,
+    tipoConta: c.tipo_conta,
+    ultimaSincronizacao: c.ultima_sincronizacao,
+    created_at: c.created_at,
+  }));
+}
+
+export async function insertConta(userId: string, payload: {
+  pluggyItemId: string; pluggyAccountId: string; instituicao: string; tipoConta: string | null;
+}) {
+  const { error } = await supabase.from('contas_bancarias').insert({
+    user_id: userId,
+    pluggy_item_id: payload.pluggyItemId,
+    pluggy_account_id: payload.pluggyAccountId,
+    instituicao: payload.instituicao,
+    tipo_conta: payload.tipoConta,
+  });
+  if (error) throw error;
+}
+
+export async function deleteConta(id: string) {
+  const { error } = await supabase.from('contas_bancarias').delete().eq('id', id);
+  if (error) throw error;
 }

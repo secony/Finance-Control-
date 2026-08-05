@@ -32,6 +32,8 @@ interface Props {
   onSaved: () => void;
 }
 
+export const SEM_CATEGORIA = '__sem_categoria__';
+
 const tipoFromPlural = { gastos: 'gasto', receitas: 'receita', rendimentos: 'rendimento' } as const;
 
 export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, onSaved }: Props) {
@@ -48,7 +50,7 @@ export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, 
     if (editing) {
       const { item, tipo } = editing;
       setTab(tipoFromPlural[tipo]);
-      setCategoria(item.categoria || CATS[0]);
+      setCategoria(item.categoria ?? SEM_CATEGORIA);
       setSemana(String(item.semana || 1));
       setValor(String(item.valor ?? ''));
       setDescricao(item.descricao || '');
@@ -73,7 +75,7 @@ export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, 
     try {
       const payload =
         tab === 'gasto'
-          ? { valor: v, categoria, semana: parseInt(semana, 10), descricao: descricao || '' }
+          ? { valor: v, categoria: categoria === SEM_CATEGORIA ? null : categoria, semana: parseInt(semana, 10), descricao: descricao || '' }
           : tab === 'receita'
             ? { valor: v, categoria: null, semana: parseInt(semana, 10), descricao: descricao || 'Receita' }
             : { valor: v, categoria: null, semana: null, descricao: descricao || 'Rendimento' };
@@ -124,6 +126,7 @@ export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, 
                 <Select value={categoria} onValueChange={setCategoria}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
+                    <SelectItem value={SEM_CATEGORIA}>Sem categoria</SelectItem>
                     {CATS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                   </SelectContent>
                 </Select>

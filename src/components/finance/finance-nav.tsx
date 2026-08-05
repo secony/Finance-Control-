@@ -1,8 +1,8 @@
-import { CalendarDays, CalendarSync, FileBarChart, Home, LayoutDashboard, Target } from 'lucide-react';
+import { CalendarDays, CalendarSync, FileBarChart, Home, Landmark, LayoutDashboard, Target } from 'lucide-react';
 import { MESES_IDS, MESES_NOMES, type MesId } from '@/lib/finance/constants';
 import { cn } from '@/lib/utils';
 
-export type ViewId = 'inicio' | 'anual' | 'goals' | 'fixos' | 'relatorios' | MesId;
+export type ViewId = 'inicio' | 'anual' | 'goals' | 'fixos' | 'relatorios' | 'contas' | MesId;
 
 
 
@@ -85,6 +85,9 @@ export function FinanceNav({ view, onSelect, mesesPreenchidos }: NavProps) {
       </NavButton>
       <NavButton icon={FileBarChart} active={view === 'relatorios'} onClick={() => onSelect('relatorios')}>
         Relatórios
+      </NavButton>
+      <NavButton icon={Landmark} active={view === 'contas'} onClick={() => onSelect('contas')}>
+        Contas conectadas
       </NavButton>
 
     </nav>

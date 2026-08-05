@@ -10,33 +10,44 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicHooksPluggySyncRouteImport } from './routes/api/public/hooks/pluggy-sync'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksPluggySyncRoute =
+  ApiPublicHooksPluggySyncRouteImport.update({
+    id: '/api/public/hooks/pluggy-sync',
+    path: '/api/public/hooks/pluggy-sync',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/hooks/pluggy-sync': typeof ApiPublicHooksPluggySyncRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/hooks/pluggy-sync': typeof ApiPublicHooksPluggySyncRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/hooks/pluggy-sync': typeof ApiPublicHooksPluggySyncRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/api/public/hooks/pluggy-sync'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/api/public/hooks/pluggy-sync'
+  id: '__root__' | '/' | '/api/public/hooks/pluggy-sync'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicHooksPluggySyncRoute: typeof ApiPublicHooksPluggySyncRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +59,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/pluggy-sync': {
+      id: '/api/public/hooks/pluggy-sync'
+      path: '/api/public/hooks/pluggy-sync'
+      fullPath: '/api/public/hooks/pluggy-sync'
+      preLoaderRoute: typeof ApiPublicHooksPluggySyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicHooksPluggySyncRoute: ApiPublicHooksPluggySyncRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

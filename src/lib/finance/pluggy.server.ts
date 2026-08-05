@@ -1,0 +1,163 @@
+// Integração com a API da Pluggy (Open Finance). Servidor apenas.
+const PLUGGY_API = 'https://api.pluggy.ai';
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] as const;
+
+export interface PluggyAccount {
+  id: string;
+  name: string;
+  type: string;
+  subtype: string | null;
+  number: string | null;
+}
+
+export interface SyncResult {
+  contaId: string;
+  instituicao: string;
+  importados: number;
+  ignorados: number;
+  erro?: string;
+}
+
+export async function pluggyApiKey(): Promise<string> {
+  const clientId = process.env['PLUGGY_CLIENT_ID'];
+  const clientSecret = process.env['PLUGGY_CLIENT_SECRET'];
+  if (!clientId || !clientSecret) {
+    throw new Error('Credenciais da Pluggy não configuradas (PLUGGY_CLIENT_ID / PLUGGY_CLIENT_SECRET).');
+  }
+  const res = await fetch(`${PLUGGY_API}/auth`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ clientId, clientSecret }),
+  });
+  if (!res.ok) throw new Error(`Falha ao autenticar na Pluggy (${res.status}).`);
+  const json = (await res.json()) as { apiKey: string };
+  return json.apiKey;
+}
+
+export async function pluggyGet<T>(apiKey: string, path: string): Promise<T> {
+  const res = await fetch(`${PLUGGY_API}${path}`, { headers: { 'X-API-KEY': apiKey } });
+  if (!res.ok) throw new Error(`Pluggy ${path} respondeu ${res.status}.`);
+  return (await res.json()) as T;
+}
+
+/** Contas disponíveis em um item já conectado no Pluggy. */
+export async function listarContasDoItem(itemId: string): Promise<{
+  instituicao: string;
+  contas: PluggyAccount[];
+}> {
+  const apiKey = await pluggyApiKey();
+  const item = await pluggyGet<{ connector?: { name?: string } }>(apiKey, `/items/${itemId}`);
+  const accounts = await pluggyGet<{ results: any[] }>(apiKey, `/accounts?itemId=${itemId}`);
+  return {
+    instituicao: item.connector?.name || 'Instituição',
+    contas: (accounts.results || []).map((a) => ({
+      id: a.id,
+      name: a.name,
+      type: a.type,
+      subtype: a.subtype ?? null,
+      number: a.number ?? null,
+    })),
+  };
+}
+
+export function semanaDoDia(dia: number): number {
+  return Math.min(4, Math.floor((dia - 1) / 7) + 1);
+}
+
+function isoDate(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+interface ContaRow {
+  id: string;
+  user_id: string;
+  pluggy_item_id: string;
+  pluggy_account_id: string;
+  instituicao: string;
+  tipo_conta: string | null;
+  ultima_sincronizacao: string | null;
+}
+
+/** Sincroniza as contas informadas, inserindo lançamentos ainda não importados. */
+export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[]> {
+  if (!contas.length) return [];
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const apiKey = await pluggyApiKey();
+  const results: SyncResult[] = [];
+
+  for (const conta of contas) {
+    const base: SyncResult = { contaId: conta.id, instituicao: conta.instituicao, importados: 0, ignorados: 0 };
+    try {
+      const desde = conta.ultima_sincronizacao
+        ? new Date(conta.ultima_sincronizacao)
+        : new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const from = isoDate(desde);
+      const to = isoDate(new Date());
+      const { results: txs = [] } = await pluggyGet<{ results: any[] }>(
+        apiKey,
+        `/transactions?accountId=${conta.pluggy_account_id}&from=${from}&to=${to}&pageSize=500`,
+      );
+
+      if (txs.length) {
+        const ids = txs.map((t) => t.id as string);
+        const { data: existentes } = await supabaseAdmin
+          .from('lancamentos')
+          .select('pluggy_transaction_id')
+          .in('pluggy_transaction_id', ids);
+        const jaImportados = new Set((existentes || []).map((r: any) => r.pluggy_transaction_id));
+
+        const novos = txs
+          .filter((t) => !jaImportados.has(t.id))
+          .map((t) => {
+            const dt = new Date(t.date);
+            const amount = Number(t.amount) || 0;
+            const isGasto = typeof t.type === 'string'
+              ? String(t.type).toUpperCase() === 'DEBIT'
+              : amount < 0;
+            return {
+              user_id: conta.user_id,
+              ano: dt.getUTCFullYear(),
+              mes: MESES[dt.getUTCMonth()],
+              tipo: isGasto ? 'gasto' : 'receita',
+              categoria: null,
+              semana: semanaDoDia(dt.getUTCDate()),
+              valor: Math.abs(amount),
+              descricao: (t.description as string) || 'Transação importada',
+              origem: 'open_finance',
+              pluggy_transaction_id: t.id as string,
+            };
+          });
+
+        base.ignorados = txs.length - novos.length;
+        if (novos.length) {
+          const { error } = await supabaseAdmin
+            .from('lancamentos')
+            .upsert(novos as any, { onConflict: 'pluggy_transaction_id', ignoreDuplicates: true });
+          if (error) throw new Error(error.message);
+          base.importados = novos.length;
+        }
+      }
+
+      await supabaseAdmin
+        .from('contas_bancarias')
+        .update({ ultima_sincronizacao: new Date().toISOString() })
+        .eq('id', conta.id);
+    } catch (e) {
+      base.erro = (e as Error).message;
+    }
+    results.push(base);
+  }
+
+  return results;
+}
+
+/** Sincroniza todas as contas de um usuário (ou de todos, se userId for nulo). */
+export async function sincronizarTodas(userId: string | null): Promise<SyncResult[]> {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  let q = supabaseAdmin.from('contas_bancarias').select('*');
+  if (userId) q = q.eq('user_id', userId);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return sincronizarContas((data || []) as unknown as ContaRow[]);
+}

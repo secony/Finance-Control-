@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowDownRight, ArrowUpRight, Download, FileText, Pencil, PiggyBank, Plus,
+  ArrowDownRight, ArrowUpRight, Download, FileText, Landmark, Pencil, PiggyBank, Plus,
   Receipt, Target, Trash2, TrendingUp,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -351,11 +351,18 @@ export function MonthView({
                     <Icon className="size-4" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
-                      {item.descricao || (isGasto ? item.categoria : tipo === 'receitas' ? 'Receita' : 'Rendimento')}
+                    <p className="flex items-center gap-1.5 truncate text-sm font-medium">
+                      {item.origem === 'open_finance' ? (
+                        <Landmark className="size-3.5 shrink-0 text-muted-foreground" aria-label="Importado do Open Finance" />
+                      ) : null}
+                      <span className="truncate">
+                        {item.descricao || (isGasto ? item.categoria : tipo === 'receitas' ? 'Receita' : 'Rendimento')}
+                      </span>
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {isGasto ? item.categoria : tipo === 'receitas' ? 'Receita' : 'Rendimento'}
+                      {isGasto
+                        ? (item.categoria ?? <span className="text-warning">Sem categoria</span>)
+                        : tipo === 'receitas' ? 'Receita' : 'Rendimento'}
                       {item.semana ? ` · Semana ${item.semana}` : ''}
                     </p>
                   </div>
