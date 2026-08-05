@@ -1,0 +1,210 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Landmark, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { useServerFn } from '@tanstack/react-start';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog';
+import { Reveal } from '@/components/ui/reveal';
+import { EmptyState } from './empty-state';
+import type { ContaBancaria } from '@/lib/finance/constants';
+import { deleteConta, fetchContas, insertConta } from '@/lib/finance/data';
+import { listarContasPluggy, sincronizarAgora } from '@/lib/finance/pluggy.functions';
+
+interface Props {
+  uid: string;
+  onChanged: () => void;
+}
+
+interface ContaPluggy {
+  id: string;
+  name: string;
+  type: string;
+  subtype: string | null;
+  number: string | null;
+}
+
+function formatarData(iso: string | null) {
+  if (!iso) return 'Nunca sincronizada';
+  return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+export function ContasView({ uid, onChanged }: Props) {
+  const [contas, setContas] = useState<ContaBancaria[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [sincronizando, setSincronizando] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [itemId, setItemId] = useState('');
+  const [buscando, setBuscando] = useState(false);
+  const [instituicao, setInstituicao] = useState('');
+  const [encontradas, setEncontradas] = useState<ContaPluggy[]>([]);
+
+  const sync = useServerFn(sincronizarAgora);
+  const listar = useServerFn(listarContasPluggy);
+
+  const carregar = useCallback(async () => {
+    try {
+      setContas(await fetchContas(uid));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, [uid]);
+
+  useEffect(() => { carregar(); }, [carregar]);
+
+  async function sincronizar() {
+    setSincronizando(true);
+    try {
+      const r = await sync({ data: undefined });
+      if (r.erros.length) toast.error(r.erros[0]);
+      else toast.success(r.importados > 0
+        ? `${r.importados} lançamento(s) importado(s).`
+        : 'Tudo em dia — nenhuma transação nova.');
+      await carregar();
+      onChanged();
+    } catch (e) {
+      toast.error((e as Error).message || 'Erro ao sincronizar.');
+    } finally {
+      setSincronizando(false);
+    }
+  }
+
+  async function buscarContas() {
+    setBuscando(true);
+    try {
+      const r = await listar({ data: { itemId: itemId.trim() } });
+      setInstituicao(r.instituicao);
+      setEncontradas(r.contas);
+      if (!r.contas.length) toast.error('Nenhuma conta encontrada nesse item.');
+    } catch (e) {
+      toast.error((e as Error).message || 'Erro ao consultar o Pluggy.');
+    } finally {
+      setBuscando(false);
+    }
+  }
+
+  async function adicionar(c: ContaPluggy) {
+    try {
+      await insertConta(uid, {
+        pluggyItemId: itemId.trim(),
+        pluggyAccountId: c.id,
+        instituicao,
+        tipoConta: c.subtype || c.type || null,
+      });
+      toast.success('Conta conectada!');
+      setAddOpen(false);
+      setItemId('');
+      setEncontradas([]);
+      await carregar();
+    } catch (e) {
+      toast.error((e as Error).message || 'Erro ao adicionar conta.');
+    }
+  }
+
+  async function remover(id: string) {
+    try {
+      await deleteConta(id);
+      await carregar();
+      toast.success('Conta desconectada.');
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  return (
+    <div className="animate-in fade-in slide-in-from-bottom-2 flex flex-col gap-6 duration-300">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Contas conectadas</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Importação automática de transações via Open Finance (uma vez por dia).
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={sincronizar} disabled={sincronizando || !contas.length}>
+            {sincronizando ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+            Sincronizar agora
+          </Button>
+          <Button size="sm" onClick={() => setAddOpen(true)}>
+            <Plus className="size-4" /> Adicionar conta
+          </Button>
+        </div>
+      </header>
+
+      {loading ? (
+        <p className="animate-pulse py-10 text-center text-sm text-muted-foreground">Carregando contas…</p>
+      ) : contas.length === 0 ? (
+        <EmptyState
+          icon={Landmark}
+          title="Nenhuma conta conectada"
+          sub="Adicione uma conta do Open Finance para importar suas transações automaticamente."
+        />
+      ) : (
+        <div className="flex flex-col gap-3">
+          {contas.map((c, i) => (
+            <Reveal key={c.id} delay={i * 60}>
+              <Card className="flex items-center gap-3 p-4">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
+                  <Landmark className="size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-display text-sm font-semibold">{c.instituicao}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {c.tipoConta || 'Conta'} · Última sincronização: {formatarData(c.ultimaSincronizacao)}
+                  </p>
+                </div>
+                <Button variant="ghost" size="icon" aria-label="Desconectar conta"
+                  className="text-destructive hover:text-destructive" onClick={() => remover(c.id)}>
+                  <Trash2 className="size-4" />
+                </Button>
+              </Card>
+            </Reveal>
+          ))}
+        </div>
+      )}
+
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display">Adicionar conta conectada</DialogTitle>
+            <DialogDescription>
+              Informe o ID do item conectado no Pluggy (MeuPluggy) para listar as contas disponíveis.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="itemId">Item ID</Label>
+              <div className="flex gap-2">
+                <Input id="itemId" value={itemId} onChange={(e) => setItemId(e.target.value)}
+                  placeholder="ex: 1f2e3d4c-..." />
+                <Button variant="outline" onClick={buscarContas} disabled={buscando || itemId.trim().length < 10}>
+                  {buscando ? <Loader2 className="size-4 animate-spin" /> : 'Buscar'}
+                </Button>
+              </div>
+            </div>
+            {encontradas.map((c) => (
+              <Card key={c.id} className="flex items-center gap-3 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{c.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {instituicao} · {c.subtype || c.type}{c.number ? ` · ${c.number}` : ''}
+                  </p>
+                </div>
+                <Button size="sm" onClick={() => adicionar(c)}>Conectar</Button>
+              </Card>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setAddOpen(false)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
