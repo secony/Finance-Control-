@@ -18,8 +18,21 @@ export interface Lancamento {
   valor: number;
   descricao: string;
   recorrenteId: string | null;
+  origem: 'manual' | 'open_finance';
+  pluggyTransactionId: string | null;
   created_at: string;
 }
+
+export interface ContaBancaria {
+  id: string;
+  pluggyItemId: string;
+  pluggyAccountId: string;
+  instituicao: string;
+  tipoConta: string | null;
+  ultimaSincronizacao: string | null;
+  created_at: string;
+}
+
 
 export interface Recorrente {
   id: string;
