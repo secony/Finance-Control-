@@ -119,6 +119,60 @@ export function semanaDoDia(dia: number): number {
   return Math.min(4, Math.floor((dia - 1) / 7) + 1);
 }
 
+interface PluggyItem {
+  status?: string;
+  executionStatus?: string;
+  error?: { message?: string } | null;
+}
+
+function mensagemStatus(status: string, item: PluggyItem): string {
+  const msgs: Record<string, string> = {
+    UPDATING: 'O banco ainda está atualizando, tente novamente em instantes.',
+    LOGIN_ERROR: 'As credenciais do banco expiraram. Reconecte a conta no Pluggy.',
+    WAITING_USER_INPUT: 'O banco pediu uma confirmação (MFA). Conclua a autorização no Pluggy e tente de novo.',
+    WAITING_USER_ACTION: 'O banco pediu uma ação sua. Conclua a autorização no Pluggy e tente de novo.',
+    ERROR: item.error?.message || 'O Pluggy não conseguiu acessar a conta no momento.',
+  };
+  return msgs[status] || `conexão indisponível (status ${status}).`;
+}
+
+/**
+ * Força o item a buscar dados novos no banco (PATCH /items/:id) e aguarda
+ * o status voltar para UPDATED. Lança erro claro se estourar o timeout.
+ */
+export async function atualizarItemPluggy(
+  apiKey: string,
+  itemId: string,
+  timeoutMs = 30000,
+): Promise<PluggyItem> {
+  const res = await fetch(`${PLUGGY_API}/items/${itemId}`, {
+    method: 'PATCH',
+    headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+  });
+  if (!res.ok && res.status !== 400) {
+    let detalhe = '';
+    try {
+      const body = (await res.json()) as { message?: string };
+      if (body?.message) detalhe = ` — ${body.message}`;
+    } catch { /* corpo não-JSON */ }
+    throw new Error(`Não foi possível atualizar a conexão com o banco (${res.status}${detalhe}).`);
+  }
+
+  const limite = Date.now() + timeoutMs;
+  let item: PluggyItem = {};
+  while (Date.now() < limite) {
+    await new Promise((r) => setTimeout(r, 3000));
+    item = await pluggyGet<PluggyItem>(apiKey, `/items/${itemId}`);
+    const status = item.status || '';
+    if (status === 'UPDATED') return item;
+    if (status && status !== 'UPDATING' && status !== 'CREATED' && status !== 'CREATING') {
+      throw new Error(mensagemStatus(status, item));
+    }
+  }
+  throw new Error('O banco ainda está atualizando, tente novamente em instantes.');
+}
+
 
 interface ContaRow {
   id: string;
