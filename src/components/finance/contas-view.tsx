@@ -33,10 +33,26 @@ function formatarData(iso: string | null) {
   return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
+interface TxImportada {
+  descricao: string;
+  valor: number;
+  tipo: 'gasto' | 'receita';
+  data: string;
+}
+
+interface Resultado {
+  erro?: string;
+  importados: number;
+  transacoes: TxImportada[];
+}
+
+const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
 export function ContasView({ uid, onChanged }: Props) {
   const [contas, setContas] = useState<ContaBancaria[]>([]);
   const [loading, setLoading] = useState(true);
   const [sincronizando, setSincronizando] = useState(false);
+  const [resultado, setResultado] = useState<Resultado | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [itemId, setItemId] = useState('');
   const [buscando, setBuscando] = useState(false);
@@ -62,14 +78,19 @@ export function ContasView({ uid, onChanged }: Props) {
     setSincronizando(true);
     try {
       const r = await sync({ data: undefined });
-      if (r.erros.length) toast.error(r.erros[0]);
-      else toast.success(r.importados > 0
-        ? `${r.importados} lançamento(s) importado(s).`
-        : 'Tudo em dia — nenhuma transação nova.');
+      setResultado({
+        importados: r.importados,
+        transacoes: (r.transacoes ?? []) as TxImportada[],
+        ...(r.erros.length ? { erro: r.erros.join(' ') } : {}),
+      });
       await carregar();
       onChanged();
     } catch (e) {
-      toast.error((e as Error).message || 'Erro ao sincronizar.');
+      setResultado({
+        importados: 0,
+        transacoes: [],
+        erro: (e as Error).message || 'Erro ao sincronizar.',
+      });
     } finally {
       setSincronizando(false);
     }
@@ -202,6 +223,62 @@ export function ContasView({ uid, onChanged }: Props) {
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setAddOpen(false)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!resultado} onOpenChange={(o) => !o && setResultado(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-display">
+              {resultado?.erro ? 'Não foi possível sincronizar' : 'Sincronização concluída'}
+            </DialogTitle>
+            <DialogDescription>
+              {resultado?.erro
+                ? resultado.erro
+                : resultado?.importados
+                  ? `${resultado.importados} transação(ões) importada(s) do Open Finance.`
+                  : 'Nenhuma transação nova — tudo em dia.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {!!resultado?.transacoes.length && (() => {
+            const entradas = resultado.transacoes.filter((t) => t.tipo === 'receita');
+            const saidas = resultado.transacoes.filter((t) => t.tipo === 'gasto');
+            const soma = (l: TxImportada[]) => l.reduce((a, t) => a + t.valor, 0);
+            return (
+              <div className="flex flex-col gap-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <Card className="p-3">
+                    <p className="text-xs text-muted-foreground">Entradas ({entradas.length})</p>
+                    <p className="font-display text-lg font-bold text-success">{brl(soma(entradas))}</p>
+                  </Card>
+                  <Card className="p-3">
+                    <p className="text-xs text-muted-foreground">Saídas ({saidas.length})</p>
+                    <p className="font-display text-lg font-bold text-destructive">{brl(soma(saidas))}</p>
+                  </Card>
+                </div>
+                <div className="flex max-h-64 flex-col gap-2 overflow-y-auto">
+                  {resultado.transacoes.map((t, i) => (
+                    <div key={i} className="flex items-center gap-3 rounded-lg border border-border/60 px-3 py-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm">{t.descricao}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(t.data).toLocaleDateString('pt-BR')} · {t.tipo === 'gasto' ? 'Saída' : 'Entrada'}
+                        </p>
+                      </div>
+                      <span className={`font-display text-sm font-semibold ${t.tipo === 'gasto' ? 'text-destructive' : 'text-success'}`}>
+                        {t.tipo === 'gasto' ? '-' : '+'}{brl(t.valor)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
+          <DialogFooter>
+            <Button onClick={() => setResultado(null)}>Fechar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

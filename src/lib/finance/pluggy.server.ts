@@ -11,11 +11,19 @@ export interface PluggyAccount {
   number: string | null;
 }
 
+export interface TransacaoImportada {
+  descricao: string;
+  valor: number;
+  tipo: 'gasto' | 'receita';
+  data: string;
+}
+
 export interface SyncResult {
   contaId: string;
   instituicao: string;
   importados: number;
   ignorados: number;
+  transacoes: TransacaoImportada[];
   erro?: string;
 }
 
@@ -111,6 +119,60 @@ export function semanaDoDia(dia: number): number {
   return Math.min(4, Math.floor((dia - 1) / 7) + 1);
 }
 
+interface PluggyItem {
+  status?: string;
+  executionStatus?: string;
+  error?: { message?: string } | null;
+}
+
+function mensagemStatus(status: string, item: PluggyItem): string {
+  const msgs: Record<string, string> = {
+    UPDATING: 'O banco ainda está atualizando, tente novamente em instantes.',
+    LOGIN_ERROR: 'As credenciais do banco expiraram. Reconecte a conta no Pluggy.',
+    WAITING_USER_INPUT: 'O banco pediu uma confirmação (MFA). Conclua a autorização no Pluggy e tente de novo.',
+    WAITING_USER_ACTION: 'O banco pediu uma ação sua. Conclua a autorização no Pluggy e tente de novo.',
+    ERROR: item.error?.message || 'O Pluggy não conseguiu acessar a conta no momento.',
+  };
+  return msgs[status] || `conexão indisponível (status ${status}).`;
+}
+
+/**
+ * Força o item a buscar dados novos no banco (PATCH /items/:id) e aguarda
+ * o status voltar para UPDATED. Lança erro claro se estourar o timeout.
+ */
+export async function atualizarItemPluggy(
+  apiKey: string,
+  itemId: string,
+  timeoutMs = 30000,
+): Promise<PluggyItem> {
+  const res = await fetch(`${PLUGGY_API}/items/${itemId}`, {
+    method: 'PATCH',
+    headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+  });
+  if (!res.ok && res.status !== 400) {
+    let detalhe = '';
+    try {
+      const body = (await res.json()) as { message?: string };
+      if (body?.message) detalhe = ` — ${body.message}`;
+    } catch { /* corpo não-JSON */ }
+    throw new Error(`Não foi possível atualizar a conexão com o banco (${res.status}${detalhe}).`);
+  }
+
+  const limite = Date.now() + timeoutMs;
+  let item: PluggyItem = {};
+  while (Date.now() < limite) {
+    await new Promise((r) => setTimeout(r, 3000));
+    item = await pluggyGet<PluggyItem>(apiKey, `/items/${itemId}`);
+    const status = item.status || '';
+    if (status === 'UPDATED') return item;
+    if (status && status !== 'UPDATING' && status !== 'CREATED' && status !== 'CREATING') {
+      throw new Error(mensagemStatus(status, item));
+    }
+  }
+  throw new Error('O banco ainda está atualizando, tente novamente em instantes.');
+}
+
 
 interface ContaRow {
   id: string;
@@ -130,23 +192,12 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
   const results: SyncResult[] = [];
 
   for (const conta of contas) {
-    const base: SyncResult = { contaId: conta.id, instituicao: conta.instituicao, importados: 0, ignorados: 0 };
+    const base: SyncResult = {
+      contaId: conta.id, instituicao: conta.instituicao, importados: 0, ignorados: 0, transacoes: [],
+    };
     try {
-      const item = await pluggyGet<{ status?: string; executionStatus?: string; error?: { message?: string } | null }>(
-        apiKey,
-        `/items/${conta.pluggy_item_id}`,
-      );
-      const status = item.status || '';
-      if (status !== 'UPDATED' && status !== 'OUTDATED') {
-        const msgs: Record<string, string> = {
-          UPDATING: 'A conexão com o banco ainda está sendo atualizada. Tente novamente em alguns minutos.',
-          LOGIN_ERROR: 'As credenciais do banco expiraram. Reconecte a conta no Pluggy.',
-          WAITING_USER_INPUT: 'O banco pediu uma confirmação (MFA). Conclua a autorização no Pluggy e tente de novo.',
-          WAITING_USER_ACTION: 'O banco pediu uma ação sua. Conclua a autorização no Pluggy e tente de novo.',
-          ERROR: item.error?.message || 'O Pluggy não conseguiu acessar a conta no momento.',
-        };
-        throw new Error(`${conta.instituicao}: ${msgs[status] || `conexão indisponível (status ${status}).`}`);
-      }
+      // força o banco a enviar o extrato mais recente antes de ler
+      await atualizarItemPluggy(apiKey, conta.pluggy_item_id);
 
       const desde = conta.ultima_sincronizacao
         ? new Date(conta.ultima_sincronizacao)
@@ -181,6 +232,7 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
               descricao: (t.description as string) || 'Transação importada',
               origem: 'open_finance',
               pluggy_transaction_id: t.id as string,
+              _data: t.date,
             };
           });
 
@@ -188,9 +240,15 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
         if (novos.length) {
           const { error } = await supabaseAdmin
             .from('lancamentos')
-            .insert(novos as any);
+            .insert(novos.map(({ _data, ...rest }) => rest) as any);
           if (error) throw new Error(error.message);
           base.importados = novos.length;
+          base.transacoes = novos.map((n) => ({
+            descricao: n.descricao,
+            valor: n.valor,
+            tipo: n.tipo as 'gasto' | 'receita',
+            data: n._data,
+          }));
         }
       }
 
