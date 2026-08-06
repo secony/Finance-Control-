@@ -192,23 +192,12 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
   const results: SyncResult[] = [];
 
   for (const conta of contas) {
-    const base: SyncResult = { contaId: conta.id, instituicao: conta.instituicao, importados: 0, ignorados: 0 };
+    const base: SyncResult = {
+      contaId: conta.id, instituicao: conta.instituicao, importados: 0, ignorados: 0, transacoes: [],
+    };
     try {
-      const item = await pluggyGet<{ status?: string; executionStatus?: string; error?: { message?: string } | null }>(
-        apiKey,
-        `/items/${conta.pluggy_item_id}`,
-      );
-      const status = item.status || '';
-      if (status !== 'UPDATED' && status !== 'OUTDATED') {
-        const msgs: Record<string, string> = {
-          UPDATING: 'A conexão com o banco ainda está sendo atualizada. Tente novamente em alguns minutos.',
-          LOGIN_ERROR: 'As credenciais do banco expiraram. Reconecte a conta no Pluggy.',
-          WAITING_USER_INPUT: 'O banco pediu uma confirmação (MFA). Conclua a autorização no Pluggy e tente de novo.',
-          WAITING_USER_ACTION: 'O banco pediu uma ação sua. Conclua a autorização no Pluggy e tente de novo.',
-          ERROR: item.error?.message || 'O Pluggy não conseguiu acessar a conta no momento.',
-        };
-        throw new Error(`${conta.instituicao}: ${msgs[status] || `conexão indisponível (status ${status}).`}`);
-      }
+      // força o banco a enviar o extrato mais recente antes de ler
+      await atualizarItemPluggy(apiKey, conta.pluggy_item_id);
 
       const desde = conta.ultima_sincronizacao
         ? new Date(conta.ultima_sincronizacao)
@@ -243,6 +232,7 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
               descricao: (t.description as string) || 'Transação importada',
               origem: 'open_finance',
               pluggy_transaction_id: t.id as string,
+              _data: t.date,
             };
           });
 
@@ -250,9 +240,15 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
         if (novos.length) {
           const { error } = await supabaseAdmin
             .from('lancamentos')
-            .insert(novos as any);
+            .insert(novos.map(({ _data, ...rest }) => rest) as any);
           if (error) throw new Error(error.message);
           base.importados = novos.length;
+          base.transacoes = novos.map((n) => ({
+            descricao: n.descricao,
+            valor: n.valor,
+            tipo: n.tipo as 'gasto' | 'receita',
+            data: n._data,
+          }));
         }
       }
 
