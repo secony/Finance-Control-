@@ -11,11 +11,19 @@ export interface PluggyAccount {
   number: string | null;
 }
 
+export interface TransacaoImportada {
+  descricao: string;
+  valor: number;
+  tipo: 'gasto' | 'receita';
+  data: string;
+}
+
 export interface SyncResult {
   contaId: string;
   instituicao: string;
   importados: number;
   ignorados: number;
+  transacoes: TransacaoImportada[];
   erro?: string;
 }
 
