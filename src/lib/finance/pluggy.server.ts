@@ -111,9 +111,6 @@ export function semanaDoDia(dia: number): number {
   return Math.min(4, Math.floor((dia - 1) / 7) + 1);
 }
 
-function isoDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
 
 interface ContaRow {
   id: string;
