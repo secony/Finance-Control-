@@ -33,10 +33,26 @@ function formatarData(iso: string | null) {
   return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
+interface TxImportada {
+  descricao: string;
+  valor: number;
+  tipo: 'gasto' | 'receita';
+  data: string;
+}
+
+interface Resultado {
+  erro?: string;
+  importados: number;
+  transacoes: TxImportada[];
+}
+
+const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
 export function ContasView({ uid, onChanged }: Props) {
   const [contas, setContas] = useState<ContaBancaria[]>([]);
   const [loading, setLoading] = useState(true);
   const [sincronizando, setSincronizando] = useState(false);
+  const [resultado, setResultado] = useState<Resultado | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [itemId, setItemId] = useState('');
   const [buscando, setBuscando] = useState(false);
@@ -62,14 +78,19 @@ export function ContasView({ uid, onChanged }: Props) {
     setSincronizando(true);
     try {
       const r = await sync({ data: undefined });
-      if (r.erros.length) toast.error(r.erros[0]);
-      else toast.success(r.importados > 0
-        ? `${r.importados} lançamento(s) importado(s).`
-        : 'Tudo em dia — nenhuma transação nova.');
+      setResultado({
+        importados: r.importados,
+        transacoes: (r.transacoes ?? []) as TxImportada[],
+        ...(r.erros.length ? { erro: r.erros.join(' ') } : {}),
+      });
       await carregar();
       onChanged();
     } catch (e) {
-      toast.error((e as Error).message || 'Erro ao sincronizar.');
+      setResultado({
+        importados: 0,
+        transacoes: [],
+        erro: (e as Error).message || 'Erro ao sincronizar.',
+      });
     } finally {
       setSincronizando(false);
     }
