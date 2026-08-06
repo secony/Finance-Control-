@@ -188,7 +188,7 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
         if (novos.length) {
           const { error } = await supabaseAdmin
             .from('lancamentos')
-            .upsert(novos as any, { onConflict: 'pluggy_transaction_id', ignoreDuplicates: true });
+            .insert(novos as any);
           if (error) throw new Error(error.message);
           base.importados = novos.length;
         }
