@@ -135,15 +135,27 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
   for (const conta of contas) {
     const base: SyncResult = { contaId: conta.id, instituicao: conta.instituicao, importados: 0, ignorados: 0 };
     try {
+      const item = await pluggyGet<{ status?: string; executionStatus?: string; error?: { message?: string } | null }>(
+        apiKey,
+        `/items/${conta.pluggy_item_id}`,
+      );
+      const status = item.status || '';
+      if (status !== 'UPDATED' && status !== 'OUTDATED') {
+        const msgs: Record<string, string> = {
+          UPDATING: 'A conexão com o banco ainda está sendo atualizada. Tente novamente em alguns minutos.',
+          LOGIN_ERROR: 'As credenciais do banco expiraram. Reconecte a conta no Pluggy.',
+          WAITING_USER_INPUT: 'O banco pediu uma confirmação (MFA). Conclua a autorização no Pluggy e tente de novo.',
+          WAITING_USER_ACTION: 'O banco pediu uma ação sua. Conclua a autorização no Pluggy e tente de novo.',
+          ERROR: item.error?.message || 'O Pluggy não conseguiu acessar a conta no momento.',
+        };
+        throw new Error(`${conta.instituicao}: ${msgs[status] || `conexão indisponível (status ${status}).`}`);
+      }
+
       const desde = conta.ultima_sincronizacao
         ? new Date(conta.ultima_sincronizacao)
         : new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-      const from = isoDate(desde);
-      const to = isoDate(new Date());
-      const { results: txs = [] } = await pluggyGet<{ results: any[] }>(
-        apiKey,
-        `/transactions?accountId=${conta.pluggy_account_id}&from=${from}&to=${to}&pageSize=500`,
-      );
+      const txs = await buscarTransacoes(apiKey, conta.pluggy_account_id, desde);
+
 
       if (txs.length) {
         const ids = txs.map((t) => t.id as string);
