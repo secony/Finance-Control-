@@ -35,11 +35,57 @@ export async function pluggyApiKey(): Promise<string> {
   return json.apiKey;
 }
 
-export async function pluggyGet<T>(apiKey: string, path: string): Promise<T> {
-  const res = await fetch(`${PLUGGY_API}${path}`, { headers: { 'X-API-KEY': apiKey } });
-  if (!res.ok) throw new Error(`Pluggy ${path} respondeu ${res.status}.`);
+export async function pluggyGet<T>(apiKey: string, pathOrUrl: string): Promise<T> {
+  const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${PLUGGY_API}${pathOrUrl}`;
+  const res = await fetch(url, { headers: { 'X-API-KEY': apiKey } });
+  if (!res.ok) {
+    let detalhe = '';
+    try {
+      const body = (await res.json()) as { message?: string };
+      if (body?.message) detalhe = ` — ${body.message}`;
+    } catch {
+      /* corpo não-JSON */
+    }
+    throw new Error(`Pluggy respondeu ${res.status}${detalhe}.`);
+  }
   return (await res.json()) as T;
 }
+
+interface PluggyTransacao {
+  id: string;
+  date: string;
+  amount: number;
+  type?: string;
+  description?: string;
+}
+
+/**
+ * Busca transações de uma conta usando o endpoint v2 (cursor pagination).
+ * O v2 não aceita from/to/pageSize — filtramos pela data localmente.
+ */
+export async function buscarTransacoes(
+  apiKey: string,
+  accountId: string,
+  desde: Date,
+): Promise<PluggyTransacao[]> {
+  const todas: PluggyTransacao[] = [];
+  let url: string | null = `/v2/transactions?accountId=${accountId}`;
+  let paginas = 0;
+
+  while (url && paginas < 20) {
+    const page: { results?: PluggyTransacao[]; next?: string | null } = await pluggyGet(apiKey, url);
+    const results = page.results || [];
+    todas.push(...results);
+    paginas += 1;
+    // resultados vêm do mais recente para o mais antigo: paramos quando ultrapassamos a janela
+    const maisAntiga = results[results.length - 1];
+    if (maisAntiga && new Date(maisAntiga.date).getTime() < desde.getTime()) break;
+    url = page.next ?? null;
+  }
+
+  return todas.filter((t) => new Date(t.date).getTime() >= desde.getTime());
+}
+
 
 /** Contas disponíveis em um item já conectado no Pluggy. */
 export async function listarContasDoItem(itemId: string): Promise<{
