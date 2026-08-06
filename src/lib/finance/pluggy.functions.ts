@@ -12,6 +12,7 @@ export const sincronizarAgora = createServerFn({ method: 'POST' })
       importados: results.reduce((a, r) => a + r.importados, 0),
       contas: results.length,
       erros: results.filter((r) => r.erro).map((r) => r.erro as string),
+      transacoes: results.flatMap((r) => r.transacoes),
     };
   });
 
