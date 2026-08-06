@@ -226,6 +226,62 @@ export function ContasView({ uid, onChanged }: Props) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={!!resultado} onOpenChange={(o) => !o && setResultado(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-display">
+              {resultado?.erro ? 'Não foi possível sincronizar' : 'Sincronização concluída'}
+            </DialogTitle>
+            <DialogDescription>
+              {resultado?.erro
+                ? resultado.erro
+                : resultado?.importados
+                  ? `${resultado.importados} transação(ões) importada(s) do Open Finance.`
+                  : 'Nenhuma transação nova — tudo em dia.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {!!resultado?.transacoes.length && (() => {
+            const entradas = resultado.transacoes.filter((t) => t.tipo === 'receita');
+            const saidas = resultado.transacoes.filter((t) => t.tipo === 'gasto');
+            const soma = (l: TxImportada[]) => l.reduce((a, t) => a + t.valor, 0);
+            return (
+              <div className="flex flex-col gap-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <Card className="p-3">
+                    <p className="text-xs text-muted-foreground">Entradas ({entradas.length})</p>
+                    <p className="font-display text-lg font-bold text-success">{brl(soma(entradas))}</p>
+                  </Card>
+                  <Card className="p-3">
+                    <p className="text-xs text-muted-foreground">Saídas ({saidas.length})</p>
+                    <p className="font-display text-lg font-bold text-destructive">{brl(soma(saidas))}</p>
+                  </Card>
+                </div>
+                <div className="flex max-h-64 flex-col gap-2 overflow-y-auto">
+                  {resultado.transacoes.map((t, i) => (
+                    <div key={i} className="flex items-center gap-3 rounded-lg border border-border/60 px-3 py-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm">{t.descricao}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(t.data).toLocaleDateString('pt-BR')} · {t.tipo === 'gasto' ? 'Saída' : 'Entrada'}
+                        </p>
+                      </div>
+                      <span className={`font-display text-sm font-semibold ${t.tipo === 'gasto' ? 'text-destructive' : 'text-success'}`}>
+                        {t.tipo === 'gasto' ? '-' : '+'}{brl(t.valor)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
+          <DialogFooter>
+            <Button onClick={() => setResultado(null)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
