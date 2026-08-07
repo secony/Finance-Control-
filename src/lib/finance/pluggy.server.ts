@@ -119,6 +119,19 @@ export function semanaDoDia(dia: number): number {
   return Math.min(4, Math.floor((dia - 1) / 7) + 1);
 }
 
+/**
+ * Exceção pontual: descrições de correção monetária / crédito de juros entram
+ * já categorizadas como "Rendimento". Todo o resto vem sem categoria.
+ */
+export function categoriaAutomatica(descricao: string): string | null {
+  const norm = descricao
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase();
+  if (norm.includes('CORRECAO MONETARIA') || norm.includes('CREDITO JUROS')) return 'Rendimento';
+  return null;
+}
+
 interface PluggyItem {
   status?: string;
   executionStatus?: string;
@@ -229,15 +242,16 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
             const isGasto = typeof t.type === 'string'
               ? String(t.type).toUpperCase() === 'DEBIT'
               : amount < 0;
+            const descricao = (t.description as string) || 'Transação importada';
             return {
               user_id: conta.user_id,
               ano: dt.getUTCFullYear(),
               mes: MESES[dt.getUTCMonth()],
               tipo: isGasto ? 'gasto' : 'receita',
-              categoria: null,
+              categoria: categoriaAutomatica(descricao),
               semana: semanaDoDia(dt.getUTCDate()),
               valor: Math.abs(amount),
-              descricao: (t.description as string) || 'Transação importada',
+              descricao,
               origem: 'open_finance',
               pluggy_transaction_id: t.id as string,
               _data: t.date,
