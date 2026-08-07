@@ -119,6 +119,19 @@ export function semanaDoDia(dia: number): number {
   return Math.min(4, Math.floor((dia - 1) / 7) + 1);
 }
 
+/**
+ * Exceção pontual: descrições de correção monetária / crédito de juros entram
+ * já categorizadas como "Rendimento". Todo o resto vem sem categoria.
+ */
+export function categoriaAutomatica(descricao: string): string | null {
+  const norm = descricao
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase();
+  if (norm.includes('CORRECAO MONETARIA') || norm.includes('CREDITO JUROS')) return 'Rendimento';
+  return null;
+}
+
 interface PluggyItem {
   status?: string;
   executionStatus?: string;
