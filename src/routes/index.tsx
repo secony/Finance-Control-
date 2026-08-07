@@ -20,6 +20,7 @@ import { RecorrentesView } from '@/components/finance/recorrentes-view';
 import { ReportsView } from '@/components/finance/reports-view';
 import { ContasView } from '@/components/finance/contas-view';
 import { AjusteSaldoModal } from '@/components/finance/ajuste-saldo-modal';
+import { BoasVindasModal } from '@/components/finance/boas-vindas-modal';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ScrollArea } from '@/components/ui/scroll-area';
