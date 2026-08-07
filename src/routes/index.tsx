@@ -85,6 +85,7 @@ function FinancePage() {
 
   return (
     <div className="flex min-h-screen w-full bg-background">
+      <BoasVindasModal uid={f.uid} />
       {/* Sidebar desktop */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-sidebar lg:flex">
         <div className="flex items-center gap-2.5 border-b border-border px-4 py-4">
