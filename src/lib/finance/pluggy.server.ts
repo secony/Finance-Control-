@@ -242,15 +242,16 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
             const isGasto = typeof t.type === 'string'
               ? String(t.type).toUpperCase() === 'DEBIT'
               : amount < 0;
+            const descricao = (t.description as string) || 'Transação importada';
             return {
               user_id: conta.user_id,
               ano: dt.getUTCFullYear(),
               mes: MESES[dt.getUTCMonth()],
               tipo: isGasto ? 'gasto' : 'receita',
-              categoria: null,
+              categoria: categoriaAutomatica(descricao),
               semana: semanaDoDia(dt.getUTCDate()),
               valor: Math.abs(amount),
-              descricao: (t.description as string) || 'Transação importada',
+              descricao,
               origem: 'open_finance',
               pluggy_transaction_id: t.id as string,
               _data: t.date,
