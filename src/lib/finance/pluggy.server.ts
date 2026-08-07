@@ -199,9 +199,17 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
       // força o banco a enviar o extrato mais recente antes de ler
       await atualizarItemPluggy(apiKey, conta.pluggy_item_id);
 
-      const desde = conta.ultima_sincronizacao
+      // A Pluggy pode disponibilizar hoje uma transação cuja data bancária é
+      // anterior à última sincronização. Releia sempre a janela regulatória e
+      // deixe pluggy_transaction_id fazer a deduplicação, evitando perder esses
+      // lançamentos entregues com atraso.
+      const seteDiasAtras = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const ultimaSincronizacao = conta.ultima_sincronizacao
         ? new Date(conta.ultima_sincronizacao)
-        : new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+        : null;
+      const desde = ultimaSincronizacao && ultimaSincronizacao < seteDiasAtras
+        ? ultimaSincronizacao
+        : seteDiasAtras;
       const txs = await buscarTransacoes(apiKey, conta.pluggy_account_id, desde);
 
 
