@@ -111,10 +111,11 @@ export function DashboardView({
 
       <Reveal><PerguntaBar data={data} /></Reveal>
 
-      <Reveal>
+      <Reveal className="empty:hidden">
         <RecorrentesAviso uid={uid} ano={ano} mesId={mesId} data={data}
           recorrentes={recorrentes} onChanged={onChanged} />
       </Reveal>
+
 
       {!vazio ? (
         <>
