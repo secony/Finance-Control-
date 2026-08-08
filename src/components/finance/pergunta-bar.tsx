@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Search, Sparkles } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, HelpCircle, Search, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { AnoData } from '@/lib/finance/constants';
 import { interpretarPergunta } from '@/lib/finance/query-parser';
 import { executarConsulta } from '@/lib/finance/query-run';
+import { fmtVal } from '@/lib/finance/logic';
+import { cn } from '@/lib/utils';
 
 const EXEMPLOS = [
   'quanto gastei com comida em julho',
@@ -14,27 +16,51 @@ const EXEMPLOS = [
   'qual foi meu maior gasto em agosto',
 ];
 
+interface Resultado {
+  pergunta: string;
+  texto: string;
+  valor: number | null;
+  negativo: boolean;
+  entendeu: boolean;
+}
+
 export function PerguntaBar({ data }: { data: AnoData }) {
   const [texto, setTexto] = useState('');
-  const [resposta, setResposta] = useState<string | null>(null);
-  const [erro, setErro] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [res, setRes] = useState<Resultado | null>(null);
 
   function responder(pergunta: string) {
     const q = interpretarPergunta(pergunta);
     if (!q) {
-      setErro(true);
-      setResposta("Não entendi essa pergunta, tenta perguntar de um jeito mais direto tipo \u201Cquanto gastei com X em Y\u201D.");
+      setRes({
+        pergunta,
+        texto: 'Não entendi essa pergunta, tenta perguntar de um jeito mais direto tipo \u201Cquanto gastei com X em Y\u201D.',
+        valor: null,
+        negativo: false,
+        entendeu: false,
+      });
+      setOpen(true);
       return;
     }
-    setErro(false);
-    setResposta(executarConsulta(q, data).texto);
+    const r = executarConsulta(q, data);
+    const soGasto = q.tipos.length === 1 && q.tipos[0] === 'gasto';
+    setRes({
+      pergunta,
+      texto: r.texto,
+      valor: r.quantidade === 0 ? null : r.valor,
+      negativo: soGasto,
+      entendeu: true,
+    });
+    setOpen(true);
   }
+
+  const Icon = !res?.entendeu ? HelpCircle : res.negativo ? ArrowDownRight : ArrowUpRight;
 
   return (
     <section className="flex flex-col gap-3">
       <form
         className="flex items-center gap-2"
-        onSubmit={(e) => { e.preventDefault(); responder(texto); }}
+        onSubmit={(e) => { e.preventDefault(); if (texto.trim()) responder(texto); }}
       >
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -51,24 +77,58 @@ export function PerguntaBar({ data }: { data: AnoData }) {
         </Button>
       </form>
 
-      {resposta ? (
-        <Card className={`p-5 text-sm leading-relaxed ${erro ? 'border-destructive/40' : 'border-primary/30 bg-primary/5'}`}>
-          {resposta}
-        </Card>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {EXEMPLOS.map((ex) => (
-            <button
-              key={ex}
-              type="button"
-              onClick={() => { setTexto(ex); responder(ex); }}
-              className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+      <div className="flex flex-wrap gap-2">
+        {EXEMPLOS.map((ex) => (
+          <button
+            key={ex}
+            type="button"
+            onClick={() => { setTexto(ex); responder(ex); }}
+            className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+          >
+            {ex}
+          </button>
+        ))}
+      </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-normal text-muted-foreground">
+              “{res?.pergunta}”
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="flex flex-col items-center gap-4 py-2 text-center">
+            <span
+              className={cn(
+                'grid size-12 place-items-center rounded-2xl',
+                !res?.entendeu
+                  ? 'bg-muted text-muted-foreground'
+                  : res.negativo
+                    ? 'bg-destructive/15 text-destructive'
+                    : 'bg-success/15 text-success',
+              )}
             >
-              {ex}
-            </button>
-          ))}
-        </div>
-      )}
+              <Icon className="size-5" />
+            </span>
+
+            {res?.valor != null ? (
+              <p
+                className={cn(
+                  'num font-display text-4xl font-bold leading-none sm:text-5xl',
+                  res.negativo ? 'text-destructive' : 'text-success',
+                )}
+              >
+                {fmtVal(res.valor)}
+              </p>
+            ) : null}
+
+            <p className="text-sm leading-relaxed text-muted-foreground">{res?.texto}</p>
+          </div>
+
+          <Button className="mt-1" onClick={() => setOpen(false)}>Fechar</Button>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
