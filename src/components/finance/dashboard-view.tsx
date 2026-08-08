@@ -9,6 +9,7 @@ import { computeMes, computeSaldos, fmtVal, pct } from '@/lib/finance/logic';
 import { catColor, catIcon } from '@/lib/finance/theme';
 import { Reveal } from '@/components/ui/reveal';
 import { RecorrentesAviso } from './recorrentes-aviso';
+import { PerguntaBar } from './pergunta-bar';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -107,6 +108,8 @@ export function DashboardView({
         </h1>
         <p className="text-base text-muted-foreground">{subtitulo}</p>
       </header></Reveal>
+
+      <Reveal><PerguntaBar data={data} /></Reveal>
 
       <Reveal>
         <RecorrentesAviso uid={uid} ano={ano} mesId={mesId} data={data}
