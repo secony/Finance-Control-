@@ -148,6 +148,10 @@
 a[href*="lovable.dev"],
 iframe[src*="lovable.dev"],
 div[style*="Edit with Lovable"],
+[id*="lovable-badge"],
+[class*="lovable-badge"],
+body > div:has(> a[href*="lovable.dev"]),
+body > div:has(> iframe[src*="lovable.dev"]),
 .lovable-badge {
   display: none !important;
   opacity: 0 !important;
