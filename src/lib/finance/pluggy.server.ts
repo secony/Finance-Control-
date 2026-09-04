@@ -120,16 +120,19 @@ export function semanaDoDia(dia: number): number {
 }
 
 /**
- * Exceção pontual: descrições de correção monetária / crédito de juros entram
- * já categorizadas como "Rendimento". Todo o resto vem sem categoria.
+ * Exceção pontual: descrições de correção monetária / crédito de juros são
+ * rendimentos (tipo e categoria "Rendimento"). Todo o resto vem sem categoria.
  */
-export function categoriaAutomatica(descricao: string): string | null {
+export function isRendimentoAutomatico(descricao: string): boolean {
   const norm = descricao
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toUpperCase();
-  if (norm.includes('CORRECAO MONETARIA') || norm.includes('CREDITO JUROS')) return 'Rendimento';
-  return null;
+  return norm.includes('CORRECAO MONETARIA') || norm.includes('JUROS');
+}
+
+export function categoriaAutomatica(descricao: string): string | null {
+  return isRendimentoAutomatico(descricao) ? 'Rendimento' : null;
 }
 
 interface PluggyItem {
@@ -243,11 +246,12 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
               ? String(t.type).toUpperCase() === 'DEBIT'
               : amount < 0;
             const descricao = (t.description as string) || 'Transação importada';
+            const rendAuto = !isGasto && isRendimentoAutomatico(descricao);
             return {
               user_id: conta.user_id,
               ano: dt.getUTCFullYear(),
               mes: MESES[dt.getUTCMonth()],
-              tipo: isGasto ? 'gasto' : 'receita',
+              tipo: isGasto ? 'gasto' : rendAuto ? 'rendimento' : 'receita',
               categoria: categoriaAutomatica(descricao),
               semana: semanaDoDia(dt.getUTCDate()),
               valor: Math.abs(amount),
