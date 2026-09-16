@@ -109,7 +109,7 @@ export function DashboardView({
         <p className="text-base text-muted-foreground">{subtitulo}</p>
       </header></Reveal>
 
-      <Reveal><PerguntaBar data={data} /></Reveal>
+      <Reveal><PerguntaBar data={data} recorrentes={recorrentes} /></Reveal>
 
       <Reveal className="empty:hidden">
         <RecorrentesAviso uid={uid} ano={ano} mesId={mesId} data={data}
