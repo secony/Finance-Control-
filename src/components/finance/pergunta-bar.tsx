@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, HelpCircle, Search, Sparkles } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, HelpCircle, Loader2, Search, Sparkles } from 'lucide-react';
+import { useServerFn } from '@tanstack/react-start';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import type { AnoData } from '@/lib/finance/constants';
-import { interpretarPergunta } from '@/lib/finance/query-parser';
+import type { AnoData, MetaCategoria, MetaNomeada, Recorrente } from '@/lib/finance/constants';
+import { interpretarPergunta, type ConsultaFinanceira } from '@/lib/finance/query-parser';
 import { executarConsulta } from '@/lib/finance/query-run';
+import { interpretarPerguntaLLM } from '@/lib/finance/pergunta-llm.functions';
 import { fmtVal } from '@/lib/finance/logic';
 import { cn } from '@/lib/utils';
 
@@ -24,37 +26,66 @@ interface Resultado {
   entendeu: boolean;
 }
 
-export function PerguntaBar({ data }: { data: AnoData }) {
+interface Props {
+  data: AnoData;
+  metasNomeadas?: MetaNomeada[];
+  metasCategorias?: MetaCategoria[];
+  recorrentes?: Recorrente[];
+}
+
+export function PerguntaBar({ data, metasNomeadas, metasCategorias, recorrentes }: Props) {
   const [texto, setTexto] = useState('');
   const [open, setOpen] = useState(false);
+  const [carregando, setCarregando] = useState(false);
   const [res, setRes] = useState<Resultado | null>(null);
+  const perguntarIA = useServerFn(interpretarPerguntaLLM);
 
-  function responder(pergunta: string) {
-    const q = interpretarPergunta(pergunta);
-    if (!q) {
-      setRes({
-        pergunta,
-        texto: 'Não entendi essa pergunta, tenta perguntar de um jeito mais direto tipo \u201Cquanto gastei com X em Y\u201D.',
-        valor: null,
-        negativo: false,
-        entendeu: false,
-      });
-      setOpen(true);
-      return;
-    }
-    const r = executarConsulta(q, data);
-    const soGasto = q.tipos.length === 1 && q.tipos[0] === 'gasto';
+  function aplicar(pergunta: string, q: ConsultaFinanceira) {
+    const r = executarConsulta(q, data, { metasNomeadas, metasCategorias, recorrentes });
+    const soGasto = q.escopo === 'lancamentos' && q.tipos.length === 1 && q.tipos[0] === 'gasto';
     setRes({
       pergunta,
       texto: r.texto,
-      valor: r.quantidade === 0 ? null : r.valor,
-      negativo: soGasto,
+      valor: r.quantidade === 0 || q.agregacao === 'ranking' ? null : r.valor,
+      negativo: soGasto && q.agregacao !== 'saldo',
       entendeu: true,
     });
-    setOpen(true);
   }
 
-  const Icon = !res?.entendeu ? HelpCircle : res.negativo ? ArrowDownRight : ArrowUpRight;
+  function naoEntendi(pergunta: string) {
+    setRes({
+      pergunta,
+      texto: 'Não entendi essa pergunta, tenta perguntar de um jeito mais direto tipo \u201Cquanto gastei com X em Y\u201D.',
+      valor: null,
+      negativo: false,
+      entendeu: false,
+    });
+  }
+
+  async function responder(pergunta: string) {
+    const q = interpretarPergunta(pergunta);
+    if (q) {
+      aplicar(pergunta, q);
+      setOpen(true);
+      return;
+    }
+
+    // Fast-path do regex falhou: tenta o fallback por IA.
+    setCarregando(true);
+    setRes({ pergunta, texto: 'Pensando na sua pergunta…', valor: null, negativo: false, entendeu: true });
+    setOpen(true);
+    try {
+      const viaIA = await perguntarIA({ data: { texto: pergunta } });
+      if (viaIA) aplicar(pergunta, viaIA);
+      else naoEntendi(pergunta);
+    } catch {
+      naoEntendi(pergunta);
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  const Icon = carregando ? Loader2 : !res?.entendeu ? HelpCircle : res.negativo ? ArrowDownRight : ArrowUpRight;
 
   return (
     <section className="flex flex-col gap-3">
@@ -72,8 +103,9 @@ export function PerguntaBar({ data }: { data: AnoData }) {
             className="h-12 pl-9"
           />
         </div>
-        <Button type="submit" className="h-12 shrink-0">
-          <Sparkles className="size-4" /> Perguntar
+        <Button type="submit" className="h-12 shrink-0" disabled={carregando}>
+          {carregando ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+          Perguntar
         </Button>
       </form>
 
@@ -102,17 +134,17 @@ export function PerguntaBar({ data }: { data: AnoData }) {
             <span
               className={cn(
                 'grid size-12 place-items-center rounded-2xl',
-                !res?.entendeu
+                carregando || !res?.entendeu
                   ? 'bg-muted text-muted-foreground'
                   : res.negativo
                     ? 'bg-destructive/15 text-destructive'
                     : 'bg-success/15 text-success',
               )}
             >
-              <Icon className="size-5" />
+              <Icon className={cn('size-5', carregando && 'animate-spin')} />
             </span>
 
-            {res?.valor != null ? (
+            {!carregando && res?.valor != null ? (
               <p
                 className={cn(
                   'num font-display text-4xl font-bold leading-none sm:text-5xl',
@@ -126,7 +158,7 @@ export function PerguntaBar({ data }: { data: AnoData }) {
             <p className="text-sm leading-relaxed text-muted-foreground">{res?.texto}</p>
           </div>
 
-          <Button className="mt-1" onClick={() => setOpen(false)}>Fechar</Button>
+          <Button className="mt-1" onClick={() => setOpen(false)} disabled={carregando}>Fechar</Button>
         </DialogContent>
       </Dialog>
     </section>
