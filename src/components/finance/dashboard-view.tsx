@@ -2,8 +2,8 @@ import { Plus, Receipt, Scale, TrendingUp, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
-  MESES_IDS, MESES_NOMES, type AjusteSaldo, type AnoData, type Lancamento, type MesId,
-  type Recorrente,
+  MESES_IDS, MESES_NOMES, type AjusteSaldo, type AnoData, type Lancamento, type MetaCategoria,
+  type MetaNomeada, type MesId, type Recorrente,
 } from '@/lib/finance/constants';
 import { computeMes, computeSaldos, fmtVal, pct } from '@/lib/finance/logic';
 import { catColor, catIcon } from '@/lib/finance/theme';
@@ -17,6 +17,8 @@ interface Props {
   ano: number;
   data: AnoData;
   metas: Record<string, number>;
+  metasNomeadas?: MetaNomeada[];
+  metasCategorias?: MetaCategoria[];
   recorrentes: Recorrente[];
   ajustes: AjusteSaldo[];
   saldoInicial: number;
@@ -45,7 +47,7 @@ function quando(iso: string, now: Date) {
 }
 
 export function DashboardView({
-  uid, ano, data, metas, recorrentes, ajustes, saldoInicial,
+  uid, ano, data, metas, metasNomeadas, metasCategorias, recorrentes, ajustes, saldoInicial,
   onNovoLancamento, onVerMes, onConferirSaldo, onChanged,
 }: Props) {
   const now = new Date();
@@ -109,7 +111,8 @@ export function DashboardView({
         <p className="text-base text-muted-foreground">{subtitulo}</p>
       </header></Reveal>
 
-      <Reveal><PerguntaBar data={data} recorrentes={recorrentes} /></Reveal>
+      <Reveal><PerguntaBar data={data} recorrentes={recorrentes}
+        metasNomeadas={metasNomeadas} metasCategorias={metasCategorias} /></Reveal>
 
       <Reveal className="empty:hidden">
         <RecorrentesAviso uid={uid} ano={ano} mesId={mesId} data={data}

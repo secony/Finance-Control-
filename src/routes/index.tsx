@@ -161,6 +161,7 @@ function FinancePage() {
             ) : view === 'inicio' ? (
               <DashboardView
                 uid={f.uid} ano={f.ano} data={f.data} metas={f.metas}
+                metasNomeadas={f.metasNomeadas} metasCategorias={f.metasCategorias}
                 recorrentes={f.recorrentes} ajustes={f.ajustes} saldoInicial={f.saldoInicial}
                 onNovoLancamento={() => { setLancEditing(null); setLancOpen(true); }}
                 onVerMes={(m) => setView(m)}
