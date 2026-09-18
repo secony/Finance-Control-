@@ -10,6 +10,7 @@ import { catColor, catIcon } from '@/lib/finance/theme';
 import { Reveal } from '@/components/ui/reveal';
 import { RecorrentesAviso } from './recorrentes-aviso';
 import { PerguntaBar } from './pergunta-bar';
+import { PendentesCategoria } from './pendentes-categoria';
 import { cn } from '@/lib/utils';
 
 interface Props {
