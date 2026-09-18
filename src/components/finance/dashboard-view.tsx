@@ -10,6 +10,7 @@ import { catColor, catIcon } from '@/lib/finance/theme';
 import { Reveal } from '@/components/ui/reveal';
 import { RecorrentesAviso } from './recorrentes-aviso';
 import { PerguntaBar } from './pergunta-bar';
+import { PendentesCategoria } from './pendentes-categoria';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -117,6 +118,10 @@ export function DashboardView({
       <Reveal className="empty:hidden">
         <RecorrentesAviso uid={uid} ano={ano} mesId={mesId} data={data}
           recorrentes={recorrentes} onChanged={onChanged} />
+      </Reveal>
+
+      <Reveal className="empty:hidden">
+        <PendentesCategoria data={data} onChanged={onChanged} />
       </Reveal>
 
 
