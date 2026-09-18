@@ -1,6 +1,7 @@
 import { CalendarDays, CalendarSync, FileBarChart, Home, Landmark, LayoutDashboard, Target } from 'lucide-react';
 import { MESES_IDS, MESES_NOMES, type MesId } from '@/lib/finance/constants';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 export type ViewId = 'inicio' | 'anual' | 'goals' | 'fixos' | 'relatorios' | 'contas' | MesId;
 
@@ -19,27 +20,28 @@ function NavButton({
   icon?: React.ComponentType<{ className?: string }>; right?: React.ReactNode;
 }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       onClick={onClick}
       className={cn(
-        'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors',
+        'relative h-9 w-full justify-start gap-2 rounded-sm border-l-2 border-transparent px-3 text-left text-sm font-normal',
         active
-          ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground'
-          : 'text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground',
+          ? 'border-l-sidebar-primary bg-sidebar-accent font-medium text-sidebar-accent-foreground'
+          : 'text-muted-foreground hover:bg-sidebar-accent/45 hover:text-foreground',
       )}
     >
       {Icon ? <Icon className="size-4 shrink-0" /> : null}
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {right}
-    </button>
+    </Button>
   );
 }
 
 export function FinanceNav({ view, onSelect, mesesPreenchidos }: NavProps) {
   return (
-    <nav className="flex flex-col gap-1 p-3">
-      <span className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+    <nav className="flex flex-col gap-0.5 px-3 py-4">
+      <span className="px-3 pb-2 pt-1 text-xs font-medium text-muted-foreground">
         Visão Geral
       </span>
       <NavButton icon={Home} active={view === 'inicio'} onClick={() => onSelect('inicio')}>
@@ -50,7 +52,7 @@ export function FinanceNav({ view, onSelect, mesesPreenchidos }: NavProps) {
       </NavButton>
 
 
-      <span className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <span className="px-3 pb-2 pt-5 text-xs font-medium text-muted-foreground">
         Meses
       </span>
       {MESES_IDS.map((id, i) => (
@@ -62,8 +64,8 @@ export function FinanceNav({ view, onSelect, mesesPreenchidos }: NavProps) {
           right={
             <span
               className={cn(
-                'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                mesesPreenchidos[id] ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground',
+                'grid size-4 shrink-0 place-items-center text-[10px] font-semibold',
+                mesesPreenchidos[id] ? 'text-success' : 'text-muted-foreground/60',
               )}
             >
               {mesesPreenchidos[id] ? '✓' : '—'}
@@ -74,7 +76,7 @@ export function FinanceNav({ view, onSelect, mesesPreenchidos }: NavProps) {
         </NavButton>
       ))}
 
-      <span className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <span className="px-3 pb-2 pt-5 text-xs font-medium text-muted-foreground">
         Planejamento
       </span>
       <NavButton icon={Target} active={view === 'goals'} onClick={() => onSelect('goals')}>
