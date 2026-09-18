@@ -119,6 +119,10 @@ export function DashboardView({
           recorrentes={recorrentes} onChanged={onChanged} />
       </Reveal>
 
+      <Reveal className="empty:hidden">
+        <PendentesCategoria data={data} onChanged={onChanged} />
+      </Reveal>
+
 
       {!vazio ? (
         <>
