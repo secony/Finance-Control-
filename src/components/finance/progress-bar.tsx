@@ -9,7 +9,7 @@ interface ProgressBarProps {
 }
 
 /** Barra de progresso com animação de preenchimento ao montar. */
-export function ProgressBar({ pct, color = 'var(--primary)', className, height = 'h-2' }: ProgressBarProps) {
+export function ProgressBar({ pct, color = 'var(--foreground)', className, height = 'h-1.5' }: ProgressBarProps) {
   const [w, setW] = useState(0);
   useEffect(() => {
     const t = setTimeout(() => setW(Math.max(0, Math.min(100, pct))), 80);
