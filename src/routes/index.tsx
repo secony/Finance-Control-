@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Gem, LogOut, Menu } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LogOut, Menu } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useFinance } from '@/hooks/use-finance';
 import { MESES_IDS, type MesId, type MetaNomeada } from '@/lib/finance/constants';
@@ -24,6 +24,7 @@ import { BoasVindasModal } from '@/components/finance/boas-vindas-modal';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { BrandMark } from '@/components/finance/brand-mark';
 
 export const Route = createFileRoute('/')({
   head: () => ({
@@ -88,18 +89,16 @@ function FinancePage() {
     <div className="flex min-h-screen w-full bg-background">
       <BoasVindasModal uid={f.uid} />
       {/* Sidebar desktop */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-sidebar lg:flex">
-        <div className="flex items-center gap-2.5 border-b border-border px-4 py-4">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
-            <Gem className="size-4.5" />
-          </span>
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
+        <div className="flex items-center gap-3 border-b border-sidebar-border px-5 py-5">
+          <BrandMark />
           <div className="min-w-0">
-            <p className="truncate font-display text-sm font-bold">Controle Financeiro</p>
+            <p className="truncate font-display text-sm font-semibold">Controle Financeiro</p>
             <p className="truncate text-[11px] text-muted-foreground">{f.email}</p>
           </div>
         </div>
         <ScrollArea className="min-h-0 flex-1">{nav}</ScrollArea>
-        <div className="border-t border-border p-3">
+        <div className="border-t border-sidebar-border p-3">
           <Button variant="ghost" size="sm" className="w-full justify-start text-muted-foreground"
             onClick={() => supabase.auth.signOut()}>
             <LogOut className="size-4" /> Sair
@@ -109,20 +108,18 @@ function FinancePage() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-background/85 px-4 py-3 backdrop-blur">
+        <header className="sticky top-0 z-30 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-background/92 px-4 py-3 backdrop-blur-md">
           <Sheet open={navOpen} onOpenChange={setNavOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Abrir menu">
                 <Menu className="size-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 p-0">
+            <SheetContent side="left" className="w-72 border-sidebar-border bg-sidebar p-0">
               <SheetTitle className="flex items-center gap-2.5 border-b border-border px-4 py-4 text-left">
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
-                  <Gem className="size-4.5" />
-                </span>
+                <BrandMark />
                 <span className="min-w-0">
-                  <span className="block truncate font-display text-sm font-bold">Controle Financeiro</span>
+                  <span className="block truncate font-display text-sm font-semibold">Controle Financeiro</span>
                   <span className="block truncate text-[11px] font-normal text-muted-foreground">{f.email}</span>
                 </span>
               </SheetTitle>
@@ -141,13 +138,13 @@ function FinancePage() {
             Controle Financeiro
           </span>
 
-          <div className="flex shrink-0 items-center gap-1 rounded-xl border border-border bg-card px-1 py-1">
-            <Button variant="ghost" size="icon" aria-label="Ano anterior"
+          <div className="flex shrink-0 items-center border-l border-border pl-2">
+            <Button variant="ghost" size="icon" className="size-8 rounded-sm" aria-label="Ano anterior"
               onClick={() => f.setAno((p) => p - 1)}>
               <ChevronLeft className="size-4" />
             </Button>
-            <span className="num min-w-14 text-center text-sm font-bold">{f.ano}</span>
-            <Button variant="ghost" size="icon" aria-label="Próximo ano"
+            <span className="num min-w-14 text-center text-sm font-semibold">{f.ano}</span>
+            <Button variant="ghost" size="icon" className="size-8 rounded-sm" aria-label="Próximo ano"
               onClick={() => f.setAno((p) => p + 1)}>
               <ChevronRight className="size-4" />
             </Button>
