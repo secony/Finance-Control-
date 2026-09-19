@@ -1,12 +1,11 @@
-import { Plus, Receipt, Scale, TrendingUp, ArrowUpRight } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Plus, Receipt, Scale } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import {
   MESES_IDS, MESES_NOMES, type AjusteSaldo, type AnoData, type Lancamento, type MetaCategoria,
   type MetaNomeada, type MesId, type Recorrente,
 } from '@/lib/finance/constants';
 import { computeMes, computeSaldos, fmtVal, pct } from '@/lib/finance/logic';
-import { catColor, catIcon } from '@/lib/finance/theme';
+import { catColor } from '@/lib/finance/theme';
 import { Reveal } from '@/components/ui/reveal';
 import { RecorrentesAviso } from './recorrentes-aviso';
 import { PerguntaBar } from './pergunta-bar';
@@ -31,20 +30,10 @@ interface Props {
 
 type Row = { item: Lancamento; tipo: 'gastos' | 'receitas' | 'rendimentos' };
 
-function saudacao(h: number) {
-  if (h < 12) return 'Bom dia';
-  if (h < 18) return 'Boa tarde';
-  return 'Boa noite';
-}
-
-function quando(iso: string, now: Date) {
+function dataCurta(iso: string) {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return 'Recentemente';
-  const dias = Math.floor((now.getTime() - d.getTime()) / 86400000);
-  if (dias <= 0) return 'Hoje';
-  if (dias === 1) return 'Ontem';
-  if (dias < 30) return `Há ${dias} dias`;
-  return 'Há algum tempo';
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '');
 }
 
 export function DashboardView({
@@ -55,195 +44,206 @@ export function DashboardView({
   const mesIdx = now.getMonth();
   const mesId = MESES_IDS[mesIdx];
   const mesNome = MESES_NOMES[mesIdx];
-
   const c = computeMes(data, mesId);
   const saldos = computeSaldos(data, saldoInicial, ajustes);
   const saldoAtual = saldos[mesId];
   const saldoAnterior = mesIdx > 0 ? saldos[MESES_IDS[mesIdx - 1]] : saldoInicial;
   const deltaSaldo = saldoAtual - saldoAnterior;
-
   const meta = metas[mesId];
   const temMeta = meta != null && meta > 0;
-  const diasNoMes = new Date(now.getFullYear(), mesIdx + 1, 0).getDate();
+  const diasNoMes = new Date(ano, mesIdx + 1, 0).getDate();
   const diasRestantes = Math.max(0, diasNoMes - now.getDate());
-
   const d = data[mesId];
   const vazio = c.totalGastos === 0 && c.totalEntradas === 0;
 
-  const economiaAno = MESES_IDS.reduce((a, m) => a + computeMes(data, m).economiaReal, 0);
-
-  const topCat = Object.entries(
-    d.gastos.reduce<Record<string, number>>((acc, g) => {
-      const k = g.categoria || 'Outros';
-      acc[k] = (acc[k] || 0) + g.valor;
+  const categorias = Object.entries(
+    d.gastos.reduce<Record<string, number>>((acc, gasto) => {
+      const categoria = gasto.categoria || 'Outros';
+      acc[categoria] = (acc[categoria] || 0) + gasto.valor;
       return acc;
     }, {}),
-  ).sort((a, b) => b[1] - a[1])[0];
+  ).sort((a, b) => b[1] - a[1]);
+  const maiorCategoria = categorias[0]?.[1] ?? 0;
 
   const ultimos: Row[] = [
     ...d.gastos.map((item) => ({ item, tipo: 'gastos' as const })),
     ...d.receitas.map((item) => ({ item, tipo: 'receitas' as const })),
     ...d.rendimentos.map((item) => ({ item, tipo: 'rendimentos' as const })),
-  ]
-    .sort((a, b) => (a.item.created_at < b.item.created_at ? 1 : -1))
-    .slice(0, 3);
+  ].sort((a, b) => (a.item.created_at < b.item.created_at ? 1 : -1)).slice(0, 5);
 
-  let subtitulo: string;
-  if (vazio) subtitulo = `Ainda não há nada lançado em ${mesNome} — bora começar?`;
-  else if (temMeta && c.totalGastos > meta) subtitulo = `Você já passou da meta esse mês, vale dar uma olhada.`;
-  else if (diasRestantes <= 5) subtitulo = `Faltam ${diasRestantes} ${diasRestantes === 1 ? 'dia' : 'dias'} pra fechar ${mesNome}.`;
-  else if (temMeta) subtitulo = `Você está indo bem em ${mesNome}.`;
-  else subtitulo = `Aqui está como ${mesNome} está indo até agora.`;
-
-  const insightPrincipal = c.economiaReal >= 0
-    ? `Neste mês você guardou ${fmtVal(c.economiaReal)}, o que leva o seu saldo acumulado a ${fmtVal(saldoAtual)}.`
-    : `Neste mês você gastou ${fmtVal(Math.abs(c.economiaReal))} a mais do que entrou, e seu saldo acumulado está em ${fmtVal(saldoAtual)}.`;
-
-  const insightAno = economiaAno >= 0
-    ? `No ano, sua economia soma ${fmtVal(economiaAno)}.`
-    : `No ano, você está ${fmtVal(Math.abs(economiaAno))} no vermelho.`;
+  const comparacao = Math.abs(deltaSaldo) < 1
+    ? `Praticamente estável em relação a ${mesIdx > 0 ? MESES_NOMES[mesIdx - 1] : 'dezembro'}.`
+    : `${deltaSaldo >= 0 ? 'Acima' : 'Abaixo'} de ${mesIdx > 0 ? MESES_NOMES[mesIdx - 1] : 'dezembro'} em ${fmtVal(Math.abs(deltaSaldo))}.`;
+  const insight = vazio
+    ? `Ainda não há movimentações em ${mesNome}. Quando você registrar a primeira, o resumo aparece aqui.`
+    : c.economiaReal >= 0
+      ? `As entradas cobrem as saídas e deixam ${fmtVal(c.economiaReal)} livres neste mês.`
+      : `As saídas superam as entradas em ${fmtVal(Math.abs(c.economiaReal))} neste mês.`;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-14 pb-28 pt-2 lg:pb-10">
-      <Reveal><header className="flex flex-col gap-3">
-        <h1 className="font-display text-3xl font-bold leading-tight sm:text-4xl">
-          {saudacao(now.getHours())}, Guilherme 👋
-        </h1>
-        <p className="text-base text-muted-foreground">{subtitulo}</p>
-      </header></Reveal>
-
-      <Reveal><PerguntaBar data={data} recorrentes={recorrentes}
-        metasNomeadas={metasNomeadas} metasCategorias={metasCategorias} /></Reveal>
-
-      <Reveal className="empty:hidden">
-        <RecorrentesAviso uid={uid} ano={ano} mesId={mesId} data={data}
-          recorrentes={recorrentes} onChanged={onChanged} />
-      </Reveal>
-
-      <Reveal className="empty:hidden">
-        <PendentesCategoria data={data} onChanged={onChanged} />
-      </Reveal>
-
-
-      {!vazio ? (
-        <>
-          <Reveal><section className="rounded-2xl border border-primary/30 bg-primary/5 p-6 sm:p-8">
-            <p className="font-display text-xl font-semibold leading-relaxed sm:text-2xl">
-              {insightPrincipal}
-            </p>
-            <p className="mt-3 text-sm text-muted-foreground">{insightAno}</p>
-          </section></Reveal>
-
-          <section className="flex flex-col gap-4">
-            {topCat ? (
-              <Reveal delay={0}><Card className="flex items-start gap-4 p-5">
-                {(() => {
-                  const Icon = catIcon(topCat[0]);
-                  const color = catColor(topCat[0]);
-                  return (
-                    <span
-                      className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl"
-                      style={{ background: `color-mix(in oklab, ${color} 16%, transparent)`, color }}
-                    >
-                      <Icon className="size-4" />
-                    </span>
-                  );
-                })()}
-                <p className="text-sm leading-relaxed">
-                  Seu maior gasto do mês foi com <strong className="font-semibold">{topCat[0]}</strong>:{' '}
-                  <span className="num font-semibold">{fmtVal(topCat[1])}</span>, cerca de {pct(topCat[1], c.totalGastos)}% de tudo que saiu.
-                </p>
-              </Card></Reveal>
-
-            ) : null}
-
-            {temMeta ? (
-              <Reveal delay={60}><Card className="flex items-start gap-4 p-5">
-                <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
-                  <TrendingUp className="size-4" />
-                </span>
-                <p className="text-sm leading-relaxed">
-                  {c.totalGastos > meta
-                    ? <>Você passou da meta de <span className="num">{fmtVal(meta)}</span> em <span className="num font-semibold text-destructive">{fmtVal(c.totalGastos - meta)}</span>.</>
-                    : <>Ainda cabem <span className="num font-semibold text-success">{fmtVal(meta - c.totalGastos)}</span> dentro da sua meta de <span className="num">{fmtVal(meta)}</span> para {mesNome}.</>}
-                </p>
-              </Card></Reveal>
-            ) : null}
-
-            <Reveal delay={120}><Card className="flex items-start gap-4 p-5">
-              <span className={cn(
-                'mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl',
-                deltaSaldo >= 0 ? 'bg-success/15 text-success' : 'bg-destructive/15 text-destructive',
-              )}>
-                <ArrowUpRight className={cn('size-4', deltaSaldo < 0 && 'rotate-90')} />
-              </span>
-              <p className="text-sm leading-relaxed">
-                Seu saldo hoje é de <span className="num font-semibold">{fmtVal(saldoAtual)}</span>
-                {Math.abs(deltaSaldo) >= 1
-                  ? <>, {deltaSaldo >= 0 ? 'um aumento' : 'uma queda'} de <span className="num">{fmtVal(Math.abs(deltaSaldo))}</span> em relação ao mês passado.</>
-                  : <>, praticamente igual ao mês passado.</>}
-              </p>
-            </Card></Reveal>
-
-            <Reveal delay={180}>
-              <Button variant="outline" size="sm" className="self-start" onClick={onConferirSaldo}>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 pb-28 pt-2 lg:pb-10">
+      <Reveal>
+        <header className="border-b border-border pb-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="font-display text-sm font-medium text-muted-foreground">{mesNome} de {ano}</p>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={onConferirSaldo}>
                 <Scale className="size-4" /> Conferir saldo
               </Button>
-            </Reveal>
-          </section>
+              <Button className="hidden lg:inline-flex" size="sm" onClick={onNovoLancamento}>
+                <Plus className="size-4" /> Novo lançamento
+              </Button>
+            </div>
+          </div>
 
-          {ultimos.length > 0 ? (
-            <Reveal><section className="flex flex-col gap-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Por último</p>
-              <div className="flex flex-col gap-4">
+          <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(17rem,0.55fr)] lg:items-end">
+            <div>
+              <p className="text-sm text-muted-foreground">Saldo disponível</p>
+              <h1 className="num mt-2 text-4xl font-bold leading-none sm:text-5xl lg:text-[3.25rem]">
+                {fmtVal(saldoAtual)}
+              </h1>
+            </div>
+            <div className="border-l-2 border-border pl-4">
+              <p className={cn('num flex items-center gap-2 text-sm font-semibold', deltaSaldo >= 0 ? 'text-success' : 'text-destructive')}>
+                {deltaSaldo >= 0 ? <ArrowUpRight className="size-4" /> : <ArrowDownRight className="size-4" />}
+                {comparacao}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{insight}</p>
+            </div>
+          </div>
+
+          <div className="mt-8 grid grid-cols-3 border-y border-border py-4">
+            <div className="min-w-0 pr-3 sm:pr-6">
+              <p className="text-xs text-muted-foreground">Entradas</p>
+              <p className="num mt-1 truncate text-base font-semibold text-success sm:text-xl">{fmtVal(c.totalEntradas)}</p>
+            </div>
+            <div className="min-w-0 border-x border-border px-3 sm:px-6">
+              <p className="text-xs text-muted-foreground">Saídas</p>
+              <p className="num mt-1 truncate text-base font-semibold text-destructive sm:text-xl">{fmtVal(c.totalGastos)}</p>
+            </div>
+            <div className="min-w-0 pl-3 sm:pl-6">
+              <p className="text-xs text-muted-foreground">Economia</p>
+              <p className={cn('num mt-1 truncate text-base font-semibold sm:text-xl', c.economiaReal >= 0 ? 'text-success' : 'text-destructive')}>
+                {fmtVal(c.economiaReal)}
+              </p>
+            </div>
+          </div>
+        </header>
+      </Reveal>
+
+      {!vazio ? (
+        <Reveal>
+          <section className="grid gap-10 lg:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1.3fr)]">
+            <div className="border-t border-border pt-5">
+              <h2 className="font-display text-xl font-semibold">Ritmo do mês</h2>
+              {temMeta ? (
+                <>
+                  <p className="num mt-5 text-3xl font-semibold">{pct(c.totalGastos, meta)}%</p>
+                  <p className="mt-1 text-sm text-muted-foreground">da meta de gastos de {fmtVal(meta)}</p>
+                  <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className={cn('h-full rounded-full', c.totalGastos > meta ? 'bg-destructive' : 'bg-success')}
+                      style={{ width: `${Math.min(100, pct(c.totalGastos, meta))}%` }}
+                    />
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                    {c.totalGastos > meta
+                      ? `A meta foi ultrapassada em ${fmtVal(c.totalGastos - meta)}.`
+                      : `${fmtVal(meta - c.totalGastos)} disponíveis, com ${diasRestantes} ${diasRestantes === 1 ? 'dia' : 'dias'} restantes.`}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
+                  Você gastou {fmtVal(c.totalGastos)} até agora. Defina uma meta mensal para acompanhar o ritmo.
+                </p>
+              )}
+            </div>
+
+            <div className="border-t border-border pt-5">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="font-display text-xl font-semibold">Gastos por categoria</h2>
+                <Button variant="ghost" size="sm" onClick={() => onVerMes(mesId)}>Ver mês <ArrowRight className="size-4" /></Button>
+              </div>
+              <div className="mt-5 space-y-4">
+                {categorias.slice(0, 6).map(([categoria, valor]) => (
+                  <div key={categoria}>
+                    <div className="flex items-baseline justify-between gap-4 text-sm">
+                      <span className="truncate font-medium">{categoria}</span>
+                      <span className="num shrink-0 text-muted-foreground">{fmtVal(valor)} · {pct(valor, c.totalGastos)}%</span>
+                    </div>
+                    <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full" style={{ width: `${pct(valor, maiorCategoria)}%`, backgroundColor: catColor(categoria) }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        </Reveal>
+      ) : null}
+
+      <section className="flex flex-col gap-3">
+        <Reveal className="empty:hidden">
+          <RecorrentesAviso uid={uid} ano={ano} mesId={mesId} data={data} recorrentes={recorrentes} onChanged={onChanged} />
+        </Reveal>
+        <Reveal className="empty:hidden" delay={60}>
+          <PendentesCategoria data={data} onChanged={onChanged} />
+        </Reveal>
+      </section>
+
+      <section className="grid gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(19rem,0.85fr)]">
+        <Reveal>
+          <div className="border-t border-border pt-5">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-display text-xl font-semibold">Movimentos recentes</h2>
+              {ultimos.length > 0 ? (
+                <Button variant="ghost" size="sm" onClick={() => onVerMes(mesId)}>
+                  <Receipt className="size-4" /> Ver todos
+                </Button>
+              ) : null}
+            </div>
+            {ultimos.length > 0 ? (
+              <div className="mt-4 divide-y divide-border">
                 {ultimos.map(({ item, tipo }) => {
                   const isGasto = tipo === 'gastos';
-                  const Icon = isGasto ? catIcon(item.categoria) : tipo === 'receitas' ? ArrowUpRight : TrendingUp;
-                  const color = isGasto ? catColor(item.categoria) : 'var(--success)';
-                  const rotulo = isGasto ? item.categoria || 'Outros' : tipo === 'receitas' ? 'uma receita' : 'um rendimento';
                   return (
-                    <div key={item.id} className="flex items-start gap-4">
-                      <span
-                        className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl"
-                        style={{ background: `color-mix(in oklab, ${color} 16%, transparent)`, color }}
-                      >
-                        <Icon className="size-4" />
+                    <div key={item.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 py-3.5">
+                      <span className="num text-xs text-muted-foreground">{dataCurta(item.created_at)}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium">{item.descricao || item.categoria || 'Sem descrição'}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{item.categoria || (isGasto ? 'Sem categoria' : tipo === 'receitas' ? 'Receita' : 'Rendimento')}</span>
                       </span>
-                      <p className="text-sm leading-relaxed">
-                        <span className="text-muted-foreground">{quando(item.created_at, now)}</span>{' '}
-                        {isGasto ? 'você gastou' : 'você recebeu'}{' '}
-                        <span className={cn('num font-semibold', isGasto ? 'text-destructive' : 'text-success')}>
-                          {fmtVal(item.valor)}
-                        </span>{' '}
-                        {isGasto ? <>com {rotulo}</> : <>de {rotulo}</>}
-                        {item.descricao ? <span className="text-muted-foreground"> ({item.descricao})</span> : null}
-                      </p>
+                      <span className={cn('num text-sm font-semibold', isGasto ? 'text-destructive' : 'text-success')}>
+                        {isGasto ? '−' : '+'}{fmtVal(item.valor)}
+                      </span>
                     </div>
                   );
                 })}
               </div>
-              <Button variant="ghost" className="self-start text-primary" onClick={() => onVerMes(mesId)}>
-                <Receipt className="size-4" /> Ver {mesNome} completo
-              </Button>
-            </section></Reveal>
-          ) : null}
-        </>
-      ) : null}
+            ) : (
+              <p className="mt-5 text-sm text-muted-foreground">Nenhum movimento registrado em {mesNome}.</p>
+            )}
+          </div>
+        </Reveal>
 
-      <Reveal><section className="flex flex-col items-start gap-4 border-t border-border pt-8">
-        <p className="font-display text-lg font-semibold">Quer registrar algo agora?</p>
-        <Button className="hidden lg:inline-flex" onClick={onNovoLancamento}>
-          <Plus className="size-4" /> Novo Lançamento
-        </Button>
-      </section></Reveal>
+        <Reveal delay={80}>
+          <div className="border-t border-border pt-5">
+            <h2 className="font-display text-xl font-semibold">Perguntar às suas finanças</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Consulte seus lançamentos usando palavras comuns.</p>
+            <div className="mt-5">
+              <PerguntaBar data={data} recorrentes={recorrentes} metasNomeadas={metasNomeadas} metasCategorias={metasCategorias} />
+            </div>
+          </div>
+        </Reveal>
+      </section>
 
       <Button
         size="icon"
         aria-label="Novo lançamento"
         onClick={onNovoLancamento}
-        className="fixed bottom-6 right-6 z-40 size-14 rounded-2xl shadow-lg lg:hidden"
+        className="fixed bottom-6 right-6 z-40 size-12 rounded-md shadow-overlay lg:hidden"
       >
-        <Plus className="size-6" />
+        <Plus className="size-5" />
       </Button>
     </div>
   );

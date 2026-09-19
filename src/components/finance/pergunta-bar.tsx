@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, HelpCircle, Loader2, Search, Sparkles } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, HelpCircle, Loader2, Search } from 'lucide-react';
 import { useServerFn } from '@tanstack/react-start';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -55,7 +55,7 @@ export function PerguntaBar({ data, metasNomeadas, metasCategorias, recorrentes 
   function naoEntendi(pergunta: string) {
     setRes({
       pergunta,
-      texto: 'Não entendi essa pergunta, tenta perguntar de um jeito mais direto tipo \u201Cquanto gastei com X em Y\u201D.',
+      texto: 'Não entendi essa pergunta. Tente perguntar de um jeito mais direto, como “quanto gastei com X em Y”.',
       valor: null,
       negativo: false,
       entendeu: false,
@@ -70,9 +70,8 @@ export function PerguntaBar({ data, metasNomeadas, metasCategorias, recorrentes 
       return;
     }
 
-    // Fast-path do regex falhou: tenta o fallback por IA.
     setCarregando(true);
-    setRes({ pergunta, texto: 'Pensando na sua pergunta…', valor: null, negativo: false, entendeu: true });
+    setRes({ pergunta, texto: 'Analisando sua pergunta…', valor: null, negativo: false, entendeu: true });
     setOpen(true);
     try {
       const viaIA = await perguntarIA({ data: { texto: pergunta } });
@@ -88,77 +87,60 @@ export function PerguntaBar({ data, metasNomeadas, metasCategorias, recorrentes 
   const Icon = carregando ? Loader2 : !res?.entendeu ? HelpCircle : res.negativo ? ArrowDownRight : ArrowUpRight;
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-4">
       <form
-        className="flex items-center gap-2"
+        className="flex items-center border-b border-input focus-within:border-ring"
         onSubmit={(e) => { e.preventDefault(); if (texto.trim()) responder(texto); }}
       >
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            placeholder="Pergunte: quanto gastei com comida em julho?"
-            aria-label="Pergunte sobre suas finanças"
-            className="h-12 pl-9"
-          />
-        </div>
-        <Button type="submit" className="h-12 shrink-0" disabled={carregando}>
-          {carregando ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-          Perguntar
+        <Search className="mr-2 size-4 shrink-0 text-muted-foreground" />
+        <Input
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          placeholder="Quanto gastei este mês?"
+          aria-label="Pergunte sobre suas finanças"
+          className="h-11 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+        />
+        <Button type="submit" variant="ghost" size="icon" className="shrink-0" disabled={carregando} aria-label="Enviar pergunta">
+          {carregando ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
         </Button>
       </form>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col divide-y divide-border">
         {EXEMPLOS.map((ex) => (
-          <button
+          <Button
             key={ex}
             type="button"
+            variant="ghost"
             onClick={() => { setTexto(ex); responder(ex); }}
-            className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+            className="h-auto justify-between rounded-none px-0 py-2 text-left text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
           >
-            {ex}
-          </button>
+            <span className="whitespace-normal">{ex}</span><ArrowRight className="size-3.5" />
+          </Button>
         ))}
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-sm font-normal text-muted-foreground">
-              “{res?.pergunta}”
-            </DialogTitle>
+            <DialogTitle className="pr-6 text-sm font-normal leading-relaxed text-muted-foreground">“{res?.pergunta}”</DialogTitle>
           </DialogHeader>
 
-          <div className="flex flex-col items-center gap-4 py-2 text-center">
-            <span
-              className={cn(
-                'grid size-12 place-items-center rounded-2xl',
-                carregando || !res?.entendeu
-                  ? 'bg-muted text-muted-foreground'
-                  : res.negativo
-                    ? 'bg-destructive/15 text-destructive'
-                    : 'bg-success/15 text-success',
-              )}
-            >
-              <Icon className={cn('size-5', carregando && 'animate-spin')} />
-            </span>
-
+          <div className="py-4">
+            <Icon className={cn(
+              'size-5',
+              carregando && 'animate-spin text-muted-foreground',
+              !carregando && !res?.entendeu && 'text-muted-foreground',
+              !carregando && res?.entendeu && (res.negativo ? 'text-destructive' : 'text-success'),
+            )} />
             {!carregando && res?.valor != null ? (
-              <p
-                className={cn(
-                  'num font-display text-4xl font-bold leading-none sm:text-5xl',
-                  res.negativo ? 'text-destructive' : 'text-success',
-                )}
-              >
+              <p className={cn('num mt-5 text-4xl font-bold leading-none sm:text-5xl', res.negativo ? 'text-destructive' : 'text-success')}>
                 {fmtVal(res.valor)}
               </p>
             ) : null}
-
-            <p className="text-sm leading-relaxed text-muted-foreground">{res?.texto}</p>
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{res?.texto}</p>
           </div>
 
-          <Button className="mt-1" onClick={() => setOpen(false)} disabled={carregando}>Fechar</Button>
+          <Button variant="secondary" className="mt-1" onClick={() => setOpen(false)} disabled={carregando}>Fechar</Button>
         </DialogContent>
       </Dialog>
     </section>

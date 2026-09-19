@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { ChevronDown, Loader2, Tags } from 'lucide-react';
+import { ChevronDown, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -95,32 +94,30 @@ export function PendentesCategoria({ data, onChanged }: Props) {
   const n = pendentes.length;
 
   return (
-    <Card className="border-warning/40 bg-warning/5 p-4">
-      <button
+    <div className="border-l-2 border-warning bg-surface/35 px-4 py-3">
+      <Button
         type="button"
+        variant="ghost"
         onClick={() => setAberto((v) => !v)}
-        className="flex w-full items-center gap-3 text-left"
+        className="h-auto w-full justify-start rounded-none p-0 text-left hover:bg-transparent"
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-warning/15 text-warning">
-          <Tags className="size-4.5" />
-        </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-sm font-semibold">
+          <span className="block text-sm font-semibold">
             Você tem {n} {n === 1 ? 'saída sem categoria' : 'saídas sem categoria'}
           </span>
-          <span className="block text-xs text-muted-foreground">
-            Classifique agora para manter seus relatórios certinhos.
+          <span className="mt-0.5 block whitespace-normal text-xs font-normal text-muted-foreground">
+            Classifique quando quiser para manter seus relatórios precisos.
           </span>
         </span>
         <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', aberto && 'rotate-180')} />
-      </button>
+      </Button>
 
       {aberto ? (
-        <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
+        <div className="mt-3 flex flex-col border-t border-border">
           {pendentes.map((p) => {
             const v = campos(p);
             return (
-              <div key={p.item.id} className="grid gap-2 rounded-xl border border-border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_11rem_auto]">
+              <div key={p.item.id} className="grid gap-3 border-b border-border py-4 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-start">
                 <div className="flex min-w-0 flex-col gap-1.5">
                   <Input
                     value={v.descricao}
@@ -150,7 +147,7 @@ export function PendentesCategoria({ data, onChanged }: Props) {
             );
           })}
 
-          <div className="flex justify-end">
+          <div className="flex justify-end pt-4">
             <Button size="sm" disabled={salvandoTudo || salvando !== null} onClick={salvarTudo}>
               {salvandoTudo ? <Loader2 className="size-4 animate-spin" /> : null}
               Salvar tudo
@@ -158,6 +155,6 @@ export function PendentesCategoria({ data, onChanged }: Props) {
           </div>
         </div>
       ) : null}
-    </Card>
+    </div>
   );
 }

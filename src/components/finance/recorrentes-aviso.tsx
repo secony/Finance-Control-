@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { CalendarSync, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import type { AnoData, MesId, Recorrente } from '@/lib/finance/constants';
 import { fmtVal } from '@/lib/finance/logic';
 import { lancarRecorrentes, recorrentesPendentes } from '@/lib/finance/data';
@@ -37,19 +36,17 @@ export function RecorrentesAviso({ uid, ano, mesId, data, recorrentes, onChanged
   }
 
   return (
-    <Card className="flex flex-wrap items-center gap-3 border-warning/40 bg-warning/5 p-4">
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-warning/15 text-warning">
-        <CalendarSync className="size-4" />
-      </span>
-      <p className="min-w-0 flex-1 text-sm">
-        Você tem <strong>{pendentes.length}</strong> {pendentes.length === 1 ? 'lançamento fixo' : 'lançamentos fixos'} ainda não
-        {pendentes.length === 1 ? ' lançado' : ' lançados'} neste mês
-        {total > 0 ? <> · <span className="num">{fmtVal(total)}</span> em gastos</> : null}.
+    <div className="flex flex-wrap items-center gap-4 border-l-2 border-warning bg-surface/35 px-4 py-3">
+      <p className="min-w-0 flex-1 text-sm leading-relaxed">
+        <strong className="font-semibold">{pendentes.length} {pendentes.length === 1 ? 'lançamento fixo pendente' : 'lançamentos fixos pendentes'}</strong>
+        <span className="text-muted-foreground">
+          {total > 0 ? <> · <span className="num">{fmtVal(total)}</span> em saídas previstas para este mês.</> : ' para este mês.'}
+        </span>
       </p>
-      <Button size="sm" onClick={lancarTodos} disabled={busy} className="shrink-0">
+      <Button variant="secondary" size="sm" onClick={lancarTodos} disabled={busy} className="shrink-0">
         {busy ? <Loader2 className="size-4 animate-spin" /> : null}
         Lançar todos
       </Button>
-    </Card>
+    </div>
   );
 }
