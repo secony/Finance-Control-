@@ -1,20 +1,17 @@
-import { Download, Wallet } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Download, Wallet } from 'lucide-react';
 import {
-  Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
-import { KpiCard } from './kpi-card';
 import { Reveal } from '@/components/ui/reveal';
-import { ProgressBar } from './progress-bar';
 import {
   CATS, MESES_IDS, MESES_NOMES, type AjusteSaldo, type AnoData, type MesId,
 } from '@/lib/finance/constants';
 import { computeMes, computeSaldos, fmt, fmtVal, getMeta, pct } from '@/lib/finance/logic';
-import { CAT_LUCIDE, CAT_VARS } from '@/lib/finance/theme';
+import { CAT_VARS } from '@/lib/finance/theme';
 import { exportarCSVAnual } from '@/lib/finance/export';
 import { cn } from '@/lib/utils';
 
@@ -61,51 +58,55 @@ export function AnnualView({ data, metas, saldoInicial, ajustes, ano, onGoToMes 
   ] as const;
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-2 flex flex-col gap-6 duration-300">
-      <header className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Resumo Anual {ano}</h1>
-        <p className="text-sm text-muted-foreground">
-          Visão consolidada de todos os meses · saldo atual{' '}
-          <strong className="num text-primary">{fmtVal(saldoAtualMostrado)}</strong>
-        </p>
-      </header>
-
-      <div>
-        <Button variant="outline" size="sm" onClick={() => exportarCSVAnual(data, ano)}>
-          <Download className="size-4" /> CSV Anual completo
-        </Button>
-      </div>
-
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 pb-28 pt-2 lg:pb-10">
       <Reveal>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label="Total Entradas" value={fmtVal(totalEntradasAnual)} tone="success" sub="Ano até agora" />
-        <KpiCard
-          label="Total Gastos" value={fmtVal(totalGastosAnual)} tone="danger"
-          sub={`Média ${fmtVal(totalGastosAnual / Math.max(1, mesesAtivos))}/mês`}
-        />
-        <KpiCard
-          label="Economia Real" value={fmtVal(totalEconomiaAnual)} tone="success"
-          badge={{ text: `${percEco}% da receita`, tone: percEco >= 40 ? 'success' : 'danger' }}
-        />
-        <KpiCard label="Saldo Atual" value={fmtVal(saldoAtualAnual)} tone="accent" sub={`Partindo de ${fmtVal(saldoInicial)}`} />
-      </div>
+        <header className="border-b border-border pb-8">
+          <div className="flex items-center justify-between gap-4">
+            <p className="font-display text-sm font-medium text-muted-foreground">Balanço de {ano}</p>
+            <Button variant="ghost" size="sm" onClick={() => exportarCSVAnual(data, ano)}>
+              <Download className="size-4" /> CSV anual
+            </Button>
+          </div>
+          <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(17rem,0.55fr)] lg:items-end">
+            <div>
+              <p className="text-sm text-muted-foreground">Saldo consolidado</p>
+              <h1 className="num mt-2 text-4xl font-bold leading-none sm:text-5xl lg:text-[3.25rem]">{fmtVal(saldoAtualMostrado)}</h1>
+            </div>
+            <div className="border-l-2 border-border pl-4">
+              <p className={cn('num flex items-center gap-2 text-sm font-semibold', totalEconomiaAnual >= 0 ? 'text-success' : 'text-destructive')}>
+                {totalEconomiaAnual >= 0 ? <ArrowUpRight className="size-4" /> : <ArrowDownRight className="size-4" />}
+                {totalEconomiaAnual >= 0 ? 'Avanço' : 'Recuo'} de {fmtVal(Math.abs(totalEconomiaAnual))} no ano
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">Partindo de {fmtVal(saldoInicial)} · {mesesAtivos} {mesesAtivos === 1 ? 'mês ativo' : 'meses ativos'}.</p>
+            </div>
+          </div>
+          <div className="mt-8 grid grid-cols-3 border-y border-border py-4">
+            <div className="min-w-0 pr-3 sm:pr-6">
+              <p className="text-xs text-muted-foreground">Entradas</p>
+              <p className="num mt-1 truncate text-base font-semibold text-success sm:text-xl">{fmtVal(totalEntradasAnual)}</p>
+            </div>
+            <div className="min-w-0 border-x border-border px-3 sm:px-6">
+              <p className="text-xs text-muted-foreground">Saídas</p>
+              <p className="num mt-1 truncate text-base font-semibold text-destructive sm:text-xl">{fmtVal(totalGastosAnual)}</p>
+              <p className="mt-1 hidden text-xs text-muted-foreground sm:block">Média de {fmtVal(totalGastosAnual / Math.max(1, mesesAtivos))} por mês</p>
+            </div>
+            <div className="min-w-0 pl-3 sm:pl-6">
+              <p className="text-xs text-muted-foreground">Economia</p>
+              <p className={cn('num mt-1 truncate text-base font-semibold sm:text-xl', totalEconomiaAnual >= 0 ? 'text-success' : 'text-destructive')}>{fmtVal(totalEconomiaAnual)}</p>
+              <p className="mt-1 hidden text-xs text-muted-foreground sm:block">{percEco}% das entradas</p>
+            </div>
+          </div>
+        </header>
       </Reveal>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-1 gap-12 xl:grid-cols-[1.35fr_0.65fr]">
         <Reveal className="min-w-0">
-        <Card className="min-w-0 p-4">
-          <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Saldo Acumulado — Evolução Mensal
-          </p>
-          <div className="h-[240px] w-full">
+        <section className="min-w-0 border-t border-border pt-5">
+          <h2 className="font-display text-xl font-semibold">Evolução do saldo</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Saldo acumulado ao fim de cada mês.</p>
+          <div className="mt-5 h-[260px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 6, right: 8, left: -8, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="gradSaldo" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.45} />
-                    <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
+              <LineChart data={chartData} margin={{ top: 6, right: 8, left: -8, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="4 4" stroke="var(--border)" vertical={false} />
                 <XAxis dataKey="mes" tickLine={false} axisLine={false}
                   tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} />
@@ -113,74 +114,60 @@ export function AnnualView({ data, metas, saldoInicial, ajustes, ano, onGoToMes 
                   tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
                   tickFormatter={(v: number) => 'R$' + Math.round(v / 1000) + 'k'} />
                 <Tooltip
-                  cursor={{ stroke: 'var(--primary)', strokeOpacity: 0.35 }}
+                  cursor={{ stroke: 'var(--muted-foreground)', strokeOpacity: 0.35 }}
                   contentStyle={{
                     background: 'var(--popover)', border: '1px solid var(--border)',
-                    borderRadius: 10, color: 'var(--popover-foreground)', fontSize: 12,
+                    borderRadius: 6, color: 'var(--popover-foreground)', fontSize: 12,
                   }}
                   formatter={(v: number) => [fmtVal(v), 'Saldo']}
                 />
-                <Area type="monotone" dataKey="saldo" stroke="var(--primary)" strokeWidth={2.5}
-                  fill="url(#gradSaldo)" dot={{ r: 3, fill: 'var(--primary)', strokeWidth: 0 }}
-                  activeDot={{ r: 5 }} />
-              </AreaChart>
+                <Line type="monotone" dataKey="saldo" stroke="var(--foreground)" strokeWidth={2}
+                  dot={{ r: 3, fill: 'var(--background)', stroke: 'var(--foreground)', strokeWidth: 2 }}
+                  activeDot={{ r: 5, fill: 'var(--success)', stroke: 'var(--background)', strokeWidth: 2 }} />
+              </LineChart>
             </ResponsiveContainer>
           </div>
-        </Card>
+        </section>
         </Reveal>
 
         <Reveal className="min-w-0" delay={60}>
-        <Card className="min-w-0 p-4">
-          <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Gastos por Categoria — Acumulado Anual
-          </p>
-          <div className="flex flex-col gap-3.5">
+        <section className="min-w-0 border-t border-border pt-5">
+          <h2 className="font-display text-xl font-semibold">Gastos por categoria</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Distribuição acumulada no ano.</p>
+          <div className="mt-5 flex flex-col gap-4">
             {CATS.map((cat, i) => {
               const total = catTotals[i];
-              const Icon = CAT_LUCIDE[i];
               const percOfTotal = totalGeral > 0 ? ((total / totalGeral) * 100).toFixed(1) : '0';
               return (
                 <div key={cat} className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="grid size-7 shrink-0 place-items-center rounded-lg"
-                        style={{ background: `color-mix(in oklab, ${CAT_VARS[i]} 18%, transparent)`, color: CAT_VARS[i] }}>
-                        <Icon className="size-3.5" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{cat}</p>
-                        <p className="text-[11px] text-muted-foreground">{percOfTotal}% dos gastos totais</p>
-                      </div>
-                    </div>
-                    <span className="num shrink-0 text-sm font-semibold"
-                      style={{ color: total > 0 ? CAT_VARS[i] : 'var(--muted-foreground)' }}>
-                      {total > 0 ? fmtVal(total) : '—'}
-                    </span>
+                  <div className="flex items-baseline justify-between gap-3 text-sm">
+                    <span className="truncate font-medium">{cat}</span>
+                    <span className="num shrink-0 text-muted-foreground">{total > 0 ? `${fmtVal(total)} · ${percOfTotal}%` : '—'}</span>
                   </div>
-                  <ProgressBar pct={(total / maxCat) * 100} color={CAT_VARS[i]} height="h-1.5" />
+                  <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full" style={{ width: `${(total / maxCat) * 100}%`, backgroundColor: CAT_VARS[i] }} />
+                  </div>
                 </div>
               );
             })}
           </div>
-        </Card>
+        </section>
         </Reveal>
       </div>
 
       {/* Tabela detalhada — desktop */}
       <Reveal className="hidden lg:block">
       <div>
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Tabela Mensal Detalhada
-        </p>
-        <Card className="overflow-x-auto p-0">
+        <h2 className="font-display text-xl font-semibold">Detalhamento mensal</h2>
+        <div className="mt-5 overflow-x-auto border-y border-border">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>—</TableHead>
                 {MESES_NOMES.map((m) => (
-                  <TableHead key={m} className="text-right">{m.substring(0, 3).toUpperCase()}</TableHead>
+                   <TableHead key={m} className="text-right">{m.substring(0, 3)}</TableHead>
                 ))}
-                <TableHead className="text-right text-primary">TOTAL</TableHead>
+                <TableHead className="text-right">Total</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -199,16 +186,16 @@ export function AnnualView({ data, metas, saldoInicial, ajustes, ano, onGoToMes 
                   </TableRow>
                 );
               })}
-              <TableRow className="bg-primary/5">
+              <TableRow className="bg-muted/30">
                 <TableCell className="whitespace-nowrap font-semibold">Saldo Acumulado</TableCell>
                 {MESES_IDS.map((id) => (
-                  <TableCell key={id} className="num text-right text-xs font-semibold text-primary">{fmtVal(saldos[id])}</TableCell>
+                  <TableCell key={id} className="num text-right text-xs font-semibold">{fmtVal(saldos[id])}</TableCell>
                 ))}
-                <TableCell className="text-right text-primary">—</TableCell>
+                <TableCell className="text-right">—</TableCell>
               </TableRow>
               <TableRow>
                 <TableCell colSpan={MESES_IDS.length + 2}
-                  className="bg-muted/40 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  className="bg-muted/40 text-xs font-semibold text-muted-foreground">
                   Gastos por Categoria
                 </TableCell>
               </TableRow>
@@ -232,57 +219,41 @@ export function AnnualView({ data, metas, saldoInicial, ajustes, ano, onGoToMes 
               })}
             </TableBody>
           </Table>
-        </Card>
+        </div>
       </div>
       </Reveal>
 
-      {/* Cards por mês — mobile */}
+      {/* Resumo por mês — mobile */}
       <Reveal className="lg:hidden">
       <div>
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Resumo por Mês</p>
-        <div className="flex flex-col gap-2.5">
+        <h2 className="font-display text-xl font-semibold">Resumo por mês</h2>
+        <div className="mt-5 divide-y divide-border border-y border-border">
           {MESES_IDS.map((id, i) => {
             const c = computedAll[i];
             if (c.totalEntradas === 0 && c.totalGastos === 0) return null;
             const bateuMeta = c.economiaReal >= getMeta(metas, id);
             return (
-              <Card key={id} role="button" tabIndex={0} onClick={() => onGoToMes(id)}
+              <div key={id} role="button" tabIndex={0} onClick={() => onGoToMes(id)}
                 onKeyDown={(e) => { if (e.key === 'Enter') onGoToMes(id); }}
-                className="cursor-pointer p-4 transition-colors hover:border-primary/50">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <span className="font-display text-sm font-bold">{MESES_NOMES[i]}</span>
-                  <span className="num text-sm font-bold text-primary">{fmtVal(saldos[id])}</span>
+                className="cursor-pointer py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-display text-base font-semibold">{MESES_NOMES[i]}</span>
+                  <span className="flex items-center gap-2 num text-sm font-semibold">{fmtVal(saldos[id])}<ArrowRight className="size-4 text-muted-foreground" /></span>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-lg bg-muted p-2.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Entradas</p>
-                    <p className="num text-sm font-bold text-success">{fmtVal(c.totalEntradas)}</p>
-                  </div>
-                  <div className="rounded-lg bg-muted p-2.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Gastos</p>
-                    <p className="num text-sm font-bold text-destructive">{fmtVal(c.totalGastos)}</p>
-                  </div>
+                <div className="mt-3 grid grid-cols-3 gap-3 text-xs">
+                  <span><span className="block text-muted-foreground">Entradas</span><span className="num mt-1 block text-success">{fmtVal(c.totalEntradas)}</span></span>
+                  <span><span className="block text-muted-foreground">Saídas</span><span className="num mt-1 block text-destructive">{fmtVal(c.totalGastos)}</span></span>
+                  <span><span className="block text-muted-foreground">Economia</span><span className={cn('num mt-1 block', bateuMeta ? 'text-success' : 'text-destructive')}>{fmtVal(c.economiaReal)}</span></span>
                 </div>
-                <div className="mt-2.5 flex items-center justify-between gap-2">
-                  <span className="text-xs text-muted-foreground">Economia</span>
-                  <div className="flex items-center gap-2">
-                    <span className={cn('num text-sm font-semibold', bateuMeta ? 'text-success' : 'text-destructive')}>
-                      {fmtVal(c.economiaReal)}
-                    </span>
-                    <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                      bateuMeta ? 'bg-success/15 text-success' : 'bg-destructive/15 text-destructive')}>
-                      {bateuMeta ? '✓ meta' : 'meta: ' + fmtVal(getMeta(metas, id))}
-                    </span>
-                  </div>
-                </div>
-              </Card>
+                <p className="mt-3 text-xs text-muted-foreground">{bateuMeta ? 'Meta alcançada' : `Meta de ${fmtVal(getMeta(metas, id))}`}</p>
+              </div>
             );
           })}
           {computedAll.every((c) => c.totalEntradas === 0 && c.totalGastos === 0) ? (
-            <Card className="flex flex-col items-center gap-2 p-8 text-center">
+            <div className="flex flex-col items-center gap-2 py-10 text-center">
               <Wallet className="size-6 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">Nenhum mês com lançamentos em {ano}.</p>
-            </Card>
+            </div>
           ) : null}
         </div>
       </div>

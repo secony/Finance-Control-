@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowDownRight, ArrowUpRight, Download, FileText, Landmark, Pencil, PiggyBank, Plus,
-  Receipt, Target, Trash2, TrendingUp,
+  ArrowDownRight, ArrowUpRight, Download, FileText, Landmark, Pencil, Plus,
+  Receipt, Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -14,7 +13,6 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
-import { KpiCard } from './kpi-card';
 import { Reveal } from '@/components/ui/reveal';
 import { ProgressBar } from './progress-bar';
 import { EmptyState } from './empty-state';
@@ -26,7 +24,7 @@ import {
 import {
   calcularPrevisoes, calcularScore, computeMes, computeSaldos, explicarScore, fmt, fmtVal, getMeta, pct,
 } from '@/lib/finance/logic';
-import { CAT_LUCIDE, CAT_VARS, catColor, catIcon } from '@/lib/finance/theme';
+import { CAT_VARS } from '@/lib/finance/theme';
 import { exportarCSV, exportarPDF } from '@/lib/finance/export';
 import { deleteLancamento } from '@/lib/finance/data';
 import { RecorrentesAviso } from './recorrentes-aviso';
@@ -56,6 +54,12 @@ const scoreColor = (s: number) =>
 const scoreLabel = (s: number) =>
   s >= 85 ? 'Excelente' : s >= 70 ? 'Muito bom' : s >= 55 ? 'Bom' : s >= 40 ? 'Regular' : 'Precisa atenção';
 
+function dataCurta(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '');
+}
+
 export function MonthView({
   uid, mesId, ano, data, metas, metasNomeadas, metasCategorias, recorrentes, ajustes, saldoInicial,
   onNovoLancamento, onEditarLancamento, onEditarMeta, onChanged,
@@ -83,6 +87,13 @@ export function MonthView({
   const totalSaidas = d.gastos.length;
   const totalEntradas = d.receitas.length + d.rendimentos.length;
   const totalTodos = lancamentos.length;
+  const categorias = CATS.map((cat, i) => ({
+    cat,
+    color: CAT_VARS[i],
+    total: c.catWeeks[cat].reduce((a, b) => a + b, 0),
+    limite: metasCategorias.find((m) => m.mes === mesId && m.categoria === cat)?.valorLimite,
+  })).filter(({ total, limite }) => total > 0 || limite).sort((a, b) => b.total - a.total);
+  const maiorCategoria = Math.max(...categorias.map(({ total }) => total), 1);
   const lancamentosFiltrados =
     filtro === 'saidas' ? lancamentos.filter((l) => l.tipo === 'gastos')
     : filtro === 'entradas' ? lancamentos.filter((l) => l.tipo !== 'gastos')
@@ -102,57 +113,65 @@ export function MonthView({
   }
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-2 flex flex-col gap-6 duration-300">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="truncate font-display text-2xl font-bold tracking-tight sm:text-3xl">
-            {mesNome} <span className="text-muted-foreground">{ano}</span>
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Saldo anterior <span className="num">{fmtVal(saldoAnterior)}</span> · atual{' '}
-            <strong className="num text-primary">{fmtVal(saldos[mesId])}</strong>
-          </p>
-        </div>
-        <Button onClick={onNovoLancamento} className="shrink-0">
-          <Plus className="size-4" /> Novo lançamento
-        </Button>
-      </header>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 pb-28 pt-2 lg:pb-10">
+      <Reveal>
+        <header className="border-b border-border pb-8">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
+            <p className="truncate font-display text-sm font-medium text-muted-foreground">{mesNome} de {ano}</p>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={() => exportarCSV(data, ano, mesId)} aria-label="Exportar CSV do mês">
+                <Download className="size-4" /><span className="hidden sm:inline">CSV</span>
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => exportarPDF(data, metas, metasNomeadas, saldoInicial, ano, mesId)} aria-label="Exportar relatório PDF">
+                <FileText className="size-4" /><span className="hidden sm:inline">PDF</span>
+              </Button>
+              <Button onClick={onNovoLancamento} size="sm"><Plus className="size-4" /> Novo lançamento</Button>
+            </div>
+          </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={() => exportarCSV(data, ano, mesId)}>
-          <Download className="size-4" /> CSV do mês
-        </Button>
-        <Button variant="outline" size="sm"
-          onClick={() => exportarPDF(data, metas, metasNomeadas, saldoInicial, ano, mesId)}>
-          <FileText className="size-4" /> Relatório PDF
-        </Button>
-      </div>
+          <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(17rem,0.55fr)] lg:items-end">
+            <div>
+              <p className="text-sm text-muted-foreground">Saldo acumulado</p>
+              <h1 className="num mt-2 text-4xl font-bold leading-none sm:text-5xl lg:text-[3.25rem]">{fmtVal(saldos[mesId])}</h1>
+            </div>
+            <div className="border-l-2 border-border pl-4">
+              <p className={cn('num flex items-center gap-2 text-sm font-semibold', c.economiaReal >= 0 ? 'text-success' : 'text-destructive')}>
+                {c.economiaReal >= 0 ? <ArrowUpRight className="size-4" /> : <ArrowDownRight className="size-4" />}
+                {c.economiaReal >= 0 ? 'Cresceu' : 'Recuou'} {fmtVal(Math.abs(c.economiaReal))} no mês
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">Saldo anterior de {fmtVal(saldoAnterior)}.</p>
+            </div>
+          </div>
+
+          <div className="mt-8 grid grid-cols-3 border-y border-border py-4">
+            <div className="min-w-0 pr-3 sm:pr-6">
+              <p className="text-xs text-muted-foreground">Entradas</p>
+              <p className="num mt-1 truncate text-base font-semibold text-success sm:text-xl">{fmtVal(c.totalEntradas)}</p>
+              <p className="mt-1 hidden text-xs text-muted-foreground sm:block">Receitas {fmtVal(c.totalReceita)} · Rendimentos {fmtVal(c.totalRend)}</p>
+            </div>
+            <div className="min-w-0 border-x border-border px-3 sm:px-6">
+              <p className="text-xs text-muted-foreground">Saídas</p>
+              <p className="num mt-1 truncate text-base font-semibold text-destructive sm:text-xl">{fmtVal(c.totalGastos)}</p>
+              <p className="mt-1 hidden text-xs text-muted-foreground sm:block">{pct(c.totalGastos, c.totalEntradas)}% das entradas</p>
+            </div>
+            <div className="min-w-0 pl-3 sm:pl-6">
+              <p className="text-xs text-muted-foreground">Economia</p>
+              <p className={cn('num mt-1 truncate text-base font-semibold sm:text-xl', c.economiaReal >= 0 ? 'text-success' : 'text-destructive')}>{fmtVal(c.economiaReal)}</p>
+              <p className="mt-1 hidden text-xs text-muted-foreground sm:block">{bateuMeta ? 'Meta alcançada' : `Meta de ${fmtVal(meta)}`}</p>
+            </div>
+          </div>
+        </header>
+      </Reveal>
 
       <RecorrentesAviso uid={uid} ano={ano} mesId={mesId} data={data}
         recorrentes={recorrentes} onChanged={onChanged} />
 
       <Reveal>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label="Entradas" value={fmtVal(c.totalEntradas)} tone="success"
-          sub={`Receita ${fmtVal(c.totalReceita)} · Rend. ${fmtVal(c.totalRend)}`} />
-        <KpiCard label="Gastos" value={fmtVal(c.totalGastos)} tone="danger"
-          sub={`${pct(c.totalGastos, c.totalEntradas)}% das entradas`} />
-        <KpiCard label="Economia Real" value={fmtVal(c.economiaReal)}
-          tone={c.economiaReal >= 0 ? 'success' : 'danger'}
-          badge={{ text: bateuMeta ? '✓ meta batida' : `meta ${fmtVal(meta)}`, tone: bateuMeta ? 'success' : 'danger' }} />
-        <KpiCard label="Saldo Acumulado" value={fmtVal(saldos[mesId])} tone="accent"
-          sub={`Anterior ${fmtVal(saldoAnterior)}`} />
-      </div>
-      </Reveal>
-
-      <Reveal>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <section className="grid border-y border-border lg:grid-cols-3">
         {/* Meta do mês */}
-        <Card className="flex flex-col gap-3 p-4">
+        <div className="flex flex-col gap-3 py-6 lg:pr-7">
           <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <Target className="size-4" /> Meta do mês
-            </span>
+            <h2 className="font-display text-lg font-semibold">Meta do mês</h2>
             <Button variant="ghost" size="sm" onClick={onEditarMeta}>
               <Pencil className="size-3.5" /> Editar
             </Button>
@@ -165,13 +184,11 @@ export function MonthView({
               ? `Você superou a meta em ${fmtVal(c.economiaReal - meta)}.`
               : `Faltam ${fmtVal(Math.max(0, meta - c.economiaReal))} para bater a meta.`}
           </p>
-        </Card>
+        </div>
 
         {/* Score */}
-        <Card className="flex flex-col gap-3 p-4">
-          <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            <TrendingUp className="size-4" /> Score financeiro
-          </span>
+        <div className="flex flex-col gap-3 border-t border-border py-6 lg:border-l lg:border-t-0 lg:px-7">
+          <h2 className="font-display text-lg font-semibold">Score financeiro</h2>
           <div className="flex items-end gap-2">
             <span className={cn('num text-4xl font-bold leading-none', scoreTone(score.total))}>{score.total}</span>
             <span className="pb-1 text-sm text-muted-foreground">/100 · {scoreLabel(score.total)}</span>
@@ -185,13 +202,11 @@ export function MonthView({
               </span>
             ) : null}
           </p>
-        </Card>
+        </div>
 
         {/* Previsões */}
-        <Card className="flex flex-col gap-3 p-4">
-          <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            <PiggyBank className="size-4" /> Previsões
-          </span>
+        <div className="flex flex-col gap-3 border-t border-border py-6 lg:border-l lg:border-t-0 lg:pl-7">
+          <h2 className="font-display text-lg font-semibold">Previsões</h2>
           <div className="flex flex-col gap-2 text-sm">
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">Média de economia</span>
@@ -209,22 +224,43 @@ export function MonthView({
             </div>
           </div>
           {prev.mesesAteZerar != null ? (
-            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <p className="border-l-2 border-destructive pl-3 text-xs text-destructive">
               No ritmo atual seu saldo zera em {prev.mesesAteZerar} meses.
             </p>
           ) : null}
-        </Card>
-      </div>
+        </div>
+      </section>
       </Reveal>
 
       {/* Gastos por categoria x semana */}
       <Reveal className="min-w-0">
-      <Card className="min-w-0 overflow-x-auto p-0">
-        <div className="p-4 pb-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Gastos por Categoria e Semana
-          </p>
+      <section className="min-w-0 border-t border-border pt-5">
+        <div>
+          <h2 className="font-display text-xl font-semibold">Gastos por categoria</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Distribuição do mês e acompanhamento dos limites.</p>
         </div>
+        <div className="mt-6 grid gap-x-12 gap-y-4 md:grid-cols-2">
+          {categorias.map(({ cat, color, total, limite }) => {
+            const usoPct = limite && limite > 0 ? (total / limite) * 100 : 0;
+            const estourou = !!limite && total > limite;
+            return (
+              <div key={cat}>
+                <div className="flex items-baseline justify-between gap-4 text-sm">
+                  <span className="truncate font-medium">{cat}</span>
+                  <span className={cn('num shrink-0', estourou ? 'text-destructive' : 'text-muted-foreground')}>{fmtVal(total)} · {pct(total, c.totalGastos)}%</span>
+                </div>
+                <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full" style={{ width: `${pct(total, maiorCategoria)}%`, backgroundColor: color }} />
+                </div>
+                <p className={cn('mt-1.5 text-xs', estourou ? 'text-destructive' : 'text-muted-foreground')}>
+                  {limite ? `${Math.round(usoPct)}% do limite de ${fmtVal(limite)}` : 'Sem limite definido'}
+                </p>
+              </div>
+            );
+          })}
+          {categorias.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum gasto registrado neste mês.</p> : null}
+        </div>
+        <div className="mt-8 overflow-x-auto border-y border-border">
         <Table>
           <TableHeader>
             <TableRow>
@@ -249,10 +285,7 @@ export function MonthView({
                 <TableRow key={cat}>
                   <TableCell>
                     <span className="flex items-center gap-2 whitespace-nowrap">
-                      <span className="grid size-6 shrink-0 place-items-center rounded-md"
-                        style={{ background: `color-mix(in oklab, ${CAT_VARS[i]} 18%, transparent)`, color: CAT_VARS[i] }}>
-                        <Icon className="size-3" />
-                      </span>
+                      <Icon className="size-3.5 shrink-0" style={{ color: CAT_VARS[i] }} />
                       {cat}
                     </span>
                   </TableCell>
@@ -302,32 +335,31 @@ export function MonthView({
             </TableRow>
           </TableBody>
         </Table>
-      </Card>
+        </div>
+      </section>
       </Reveal>
 
       {/* Lançamentos */}
       <Reveal>
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Lançamentos do mês ({totalTodos})
-          </p>
+          <h2 className="font-display text-xl font-semibold">Lançamentos do mês <span className="text-sm font-normal text-muted-foreground">({totalTodos})</span></h2>
           <ToggleGroup
             type="single"
             value={filtro}
             onValueChange={(v) => { if (v) setFiltro(v as 'todos' | 'saidas' | 'entradas'); }}
             variant="outline"
             size="sm"
-            className="rounded-lg border bg-muted/30 p-0.5"
+            className="rounded-sm border border-border bg-muted/30 p-0.5"
             aria-label="Filtrar lançamentos"
           >
-            <ToggleGroupItem value="todos" className="gap-1.5 rounded-md px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:border-primary">
+            <ToggleGroupItem value="todos" className="gap-1.5 rounded-sm px-3 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
               Todos <span className="num text-muted-foreground data-[state=on]:text-primary-foreground">({totalTodos})</span>
             </ToggleGroupItem>
-            <ToggleGroupItem value="saidas" className="gap-1.5 rounded-md px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:border-primary">
+            <ToggleGroupItem value="saidas" className="gap-1.5 rounded-sm px-3 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
               Saídas <span className="num text-muted-foreground data-[state=on]:text-primary-foreground">({totalSaidas})</span>
             </ToggleGroupItem>
-            <ToggleGroupItem value="entradas" className="gap-1.5 rounded-md px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:border-primary">
+            <ToggleGroupItem value="entradas" className="gap-1.5 rounded-sm px-3 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
               Entradas <span className="num text-muted-foreground data-[state=on]:text-primary-foreground">({totalEntradas})</span>
             </ToggleGroupItem>
           </ToggleGroup>
@@ -339,17 +371,12 @@ export function MonthView({
             sub={`Adicione gastos, receitas e rendimentos de ${mesNome} para acompanhar sua evolução.`}
           />
         ) : (
-          <div className="flex flex-col gap-2">
+          <div className="divide-y divide-border border-y border-border">
             {lancamentosFiltrados.map(({ item, tipo }) => {
               const isGasto = tipo === 'gastos';
-              const Icon = isGasto ? catIcon(item.categoria) : tipo === 'receitas' ? ArrowUpRight : TrendingUp;
-              const color = isGasto ? catColor(item.categoria) : 'var(--success)';
               return (
-                <Card key={item.id} className="flex items-center gap-3 p-3 transition-colors hover:border-primary/40">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-xl"
-                    style={{ background: `color-mix(in oklab, ${color} 16%, transparent)`, color }}>
-                    <Icon className="size-4" />
-                  </span>
+                <div key={item.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto_auto] items-center gap-3 py-3.5">
+                  <span className="num text-xs text-muted-foreground">{dataCurta(item.created_at)}</span>
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 truncate text-sm font-medium">
                       {item.origem === 'open_finance' ? (
@@ -379,7 +406,7 @@ export function MonthView({
                       <Trash2 className="size-4" />
                     </Button>
                   </div>
-                </Card>
+                </div>
               );
             })}
           </div>
