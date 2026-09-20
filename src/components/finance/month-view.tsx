@@ -24,7 +24,7 @@ import {
 import {
   calcularPrevisoes, calcularScore, computeMes, computeSaldos, explicarScore, fmt, fmtVal, getMeta, pct,
 } from '@/lib/finance/logic';
-import { CAT_VARS } from '@/lib/finance/theme';
+import { CAT_LUCIDE, CAT_VARS } from '@/lib/finance/theme';
 import { exportarCSV, exportarPDF } from '@/lib/finance/export';
 import { deleteLancamento } from '@/lib/finance/data';
 import { RecorrentesAviso } from './recorrentes-aviso';
