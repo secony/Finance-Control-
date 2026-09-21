@@ -3,7 +3,6 @@ import { Landmark, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useServerFn } from '@tanstack/react-start';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -142,7 +141,7 @@ export function ContasView({ uid, onChanged }: Props) {
     <div className="animate-in fade-in slide-in-from-bottom-2 flex flex-col gap-6 duration-300">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Contas conectadas</h1>
+          <h1 className="font-display text-2xl font-semibold sm:text-3xl">Contas conectadas</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Importação automática de transações via Open Finance (uma vez por dia).
           </p>
@@ -167,11 +166,11 @@ export function ContasView({ uid, onChanged }: Props) {
           sub="Adicione uma conta do Open Finance para importar suas transações automaticamente."
         />
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="divide-y divide-border border-y border-border">
           {contas.map((c, i) => (
             <Reveal key={c.id} delay={i * 60}>
-              <Card className="flex items-center gap-3 p-4">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
+              <div className="flex items-center gap-3 py-4">
+                <span className="shrink-0 text-muted-foreground">
                   <Landmark className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -184,7 +183,7 @@ export function ContasView({ uid, onChanged }: Props) {
                   className="text-destructive hover:text-destructive" onClick={() => remover(c.id)}>
                   <Trash2 className="size-4" />
                 </Button>
-              </Card>
+              </div>
             </Reveal>
           ))}
         </div>
@@ -209,8 +208,8 @@ export function ContasView({ uid, onChanged }: Props) {
                 </Button>
               </div>
             </div>
-            {encontradas.map((c) => (
-              <Card key={c.id} className="flex items-center gap-3 p-3">
+            {encontradas.length ? <div className="divide-y divide-border border-y border-border">{encontradas.map((c) => (
+              <div key={c.id} className="flex items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{c.name}</p>
                   <p className="truncate text-xs text-muted-foreground">
@@ -218,8 +217,8 @@ export function ContasView({ uid, onChanged }: Props) {
                   </p>
                 </div>
                 <Button size="sm" onClick={() => adicionar(c)}>Conectar</Button>
-              </Card>
-            ))}
+              </div>
+            ))}</div> : null}
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setAddOpen(false)}>Fechar</Button>
@@ -248,19 +247,19 @@ export function ContasView({ uid, onChanged }: Props) {
             const soma = (l: TxImportada[]) => l.reduce((a, t) => a + t.valor, 0);
             return (
               <div className="flex flex-col gap-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <Card className="p-3">
+                <div className="grid grid-cols-2 divide-x divide-border border-y border-border py-3">
+                  <div className="pr-3">
                     <p className="text-xs text-muted-foreground">Entradas ({entradas.length})</p>
                     <p className="font-display text-lg font-bold text-success">{brl(soma(entradas))}</p>
-                  </Card>
-                  <Card className="p-3">
+                  </div>
+                  <div className="pl-3">
                     <p className="text-xs text-muted-foreground">Saídas ({saidas.length})</p>
                     <p className="font-display text-lg font-bold text-destructive">{brl(soma(saidas))}</p>
-                  </Card>
+                  </div>
                 </div>
                 <div className="flex max-h-64 flex-col gap-2 overflow-y-auto">
                   {resultado.transacoes.map((t, i) => (
-                    <div key={i} className="flex items-center gap-3 rounded-lg border border-border/60 px-3 py-2">
+                    <div key={i} className="flex items-center gap-3 border-t border-border py-2 first:border-t-0">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm">{t.descricao}</p>
                         <p className="text-xs text-muted-foreground">

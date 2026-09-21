@@ -118,7 +118,7 @@ export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, 
           </TabsList>
         </Tabs>
 
-        <div className="flex flex-col gap-4 pt-1">
+        <div className="flex flex-col gap-4 border-t border-border pt-4">
           {tab === 'gasto' ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex min-w-0 flex-col gap-1.5">
@@ -176,7 +176,7 @@ export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, 
             />
           </div>
           {!editing ? (
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-muted/20 px-3 py-2.5">
+            <label className="flex cursor-pointer items-center gap-2.5 border-t border-border pt-3">
               <Checkbox checked={repetir} onCheckedChange={(v) => setRepetir(v === true)} />
               <span className="min-w-0 text-sm">
                 Repetir todo mês
