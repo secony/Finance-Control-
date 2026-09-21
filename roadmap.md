@@ -6,4 +6,6 @@
 - [x] Validar tipos e aparência em desktop e celular.
 - [x] Etapa 4 — Reconstruir Início, busca, alertas, pendências e movimentos.
 - [x] Etapa 5 — Refatorar Mês e Anual com hierarquia editorial, listas e gráficos sóbrios.
-- [ ] Etapas 6–8 — Metas, Fixos, Relatórios, Contas, modais e validação final.
+- [x] Etapa 6 — Refatorar Metas, Fixos, Relatórios e Contas.
+- [x] Etapa 7 — Harmonizar modais e estados de confirmação, erro e carregamento.
+- [ ] Etapa 8 — Validar contraste, tipos e aparência em desktop e celular.

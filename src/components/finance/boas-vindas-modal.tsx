@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fmtVal } from '@/lib/finance/logic';
-import { cn } from '@/lib/utils';
 
 interface Props {
   uid: string;
@@ -17,12 +15,6 @@ interface Resumo {
   saidas: number;
   qtdSaidas: number;
   desde: Date | null;
-}
-
-function saudacao(h: number) {
-  if (h < 12) return 'Bom dia';
-  if (h < 18) return 'Boa tarde';
-  return 'Boa noite';
 }
 
 function mesmoDia(a: Date, b: Date) {
@@ -89,8 +81,8 @@ export function BoasVindasModal({ uid, nome = 'Guilherme' }: Props) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">
-            {saudacao(new Date().getHours())}, {nome} 👋
+          <DialogTitle className="font-display text-2xl font-semibold">
+            Resumo desde sua última visita
           </DialogTitle>
         </DialogHeader>
 
@@ -101,28 +93,24 @@ export function BoasVindasModal({ uid, nome = 'Guilherme' }: Props) {
         </p>
 
         {semMovimento ? (
-          <p className="rounded-xl border border-border bg-muted/30 p-4 text-sm">
+          <p className="border-y border-border py-4 text-sm">
             Nenhuma movimentação desde sua última visita.
           </p>
         ) : (
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3 rounded-xl border border-border p-4">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-success/15 text-success">
-                <ArrowUpRight className="size-4" />
-              </span>
-              <p className="text-sm">
-                Entrou <span className="num font-semibold text-success">{fmtVal(resumo.entradas)}</span>{' '}
+          <div className="grid grid-cols-2 divide-x divide-border border-y border-border py-4">
+            <div className="pr-4">
+              <p className="text-xs text-muted-foreground">Entradas</p>
+              <p className="num mt-1 text-xl font-semibold text-success">{fmtVal(resumo.entradas)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
                 <span className="text-muted-foreground">
                   ({resumo.qtdEntradas} {resumo.qtdEntradas === 1 ? 'lançamento' : 'lançamentos'})
                 </span>
               </p>
             </div>
-            <div className="flex items-center gap-3 rounded-xl border border-border p-4">
-              <span className={cn('grid size-9 shrink-0 place-items-center rounded-xl bg-destructive/15 text-destructive')}>
-                <ArrowDownRight className="size-4" />
-              </span>
-              <p className="text-sm">
-                Saiu <span className="num font-semibold text-destructive">{fmtVal(resumo.saidas)}</span>{' '}
+            <div className="pl-4">
+              <p className="text-xs text-muted-foreground">Saídas</p>
+              <p className="num mt-1 text-xl font-semibold text-destructive">{fmtVal(resumo.saidas)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
                 <span className="text-muted-foreground">
                   ({resumo.qtdSaidas} {resumo.qtdSaidas === 1 ? 'lançamento' : 'lançamentos'})
                 </span>
@@ -131,7 +119,7 @@ export function BoasVindasModal({ uid, nome = 'Guilherme' }: Props) {
           </div>
         )}
 
-        <Button className="mt-2" onClick={() => setOpen(false)}>Continuar</Button>
+        <Button className="mt-2" onClick={() => setOpen(false)}>Continuar, {nome}</Button>
       </DialogContent>
     </Dialog>
   );

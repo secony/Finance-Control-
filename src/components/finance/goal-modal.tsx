@@ -94,7 +94,7 @@ export function GoalModal({ open, onOpenChange, uid, ano, editing, saldoAtual, o
             </div>
           </div>
 
-          <div className="flex items-start justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
+          <div className="flex items-start justify-between gap-3 border-y border-border py-3">
             <div className="min-w-0">
               <Label htmlFor="fGoalUsaSaldo" className="cursor-pointer">Usar meu saldo atual automaticamente</Label>
               <p className="mt-0.5 text-xs text-muted-foreground">

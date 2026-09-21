@@ -53,7 +53,7 @@ export function GoalsView({ ano, data, saldoInicial, ajustes, metasNomeadas, onN
     <div className="animate-in fade-in slide-in-from-bottom-2 flex flex-col gap-6 duration-300">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
         <div className="min-w-0">
-          <h1 className="truncate font-display text-2xl font-bold tracking-tight sm:text-3xl">Metas &amp; Objetivos</h1>
+          <h1 className="truncate font-display text-2xl font-semibold sm:text-3xl">Metas &amp; objetivos</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {ano} · média de economia <span className="num">{fmtVal(mediaEconomia)}</span>/mês
           </p>
@@ -77,10 +77,10 @@ export function GoalsView({ ano, data, saldoInicial, ajustes, metasNomeadas, onN
             const concluida = p.pct >= 100;
             return (
               <Reveal key={m.id} delay={(i % 3) * 60} className="min-w-0">
-              <Card className="flex h-full flex-col gap-3 p-4 transition-colors hover:border-primary/40">
+              <Card className={cn('flex h-full flex-col gap-4 p-5', concluida && 'border-success/40')}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate font-display text-base font-bold">{m.nome}</p>
+                    <p className="truncate font-display text-base font-semibold">{m.nome}</p>
                     {m.prazoDesejado ? (
                       <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                         <CalendarClock className="size-3.5 shrink-0" /> {formatMesAno(m.prazoDesejado)}
@@ -98,20 +98,16 @@ export function GoalsView({ ano, data, saldoInicial, ajustes, metasNomeadas, onN
                   </div>
                 </div>
 
-                <div className="flex items-end justify-between gap-2">
-                  <span className={cn('num text-xl font-bold', concluida ? 'text-success' : 'text-primary')}>
+                <div className="flex items-end justify-between gap-2 border-t border-border pt-4">
+                  <span className={cn('num text-2xl font-semibold', concluida && 'text-success')}>
                     {fmtVal(valorAtual)}
                   </span>
                   <span className="num text-sm text-muted-foreground">de {fmtVal(m.valorAlvo)}</span>
                 </div>
 
-                <ProgressBar pct={p.pct} color={concluida ? 'var(--success)' : 'var(--primary)'} />
+                <ProgressBar pct={p.pct} color={concluida ? 'var(--success)' : 'var(--foreground)'} />
 
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className={cn('rounded-full px-2 py-0.5 font-semibold',
-                    concluida ? 'bg-success/15 text-success' : 'bg-primary/15 text-primary')}>
-                    {p.pct.toFixed(0)}%
-                  </span>
+                <div className="flex items-start justify-between gap-3 text-xs">
                   <span className="text-muted-foreground">
                     {concluida
                       ? 'Objetivo concluído!'
@@ -119,6 +115,7 @@ export function GoalsView({ ano, data, saldoInicial, ajustes, metasNomeadas, onN
                         ? `Faltam ${fmtVal(p.falta)} · ~${p.mesesNecessarios} ${p.mesesNecessarios === 1 ? 'mês' : 'meses'}`
                         : `Faltam ${fmtVal(p.falta)}`}
                   </span>
+                  <span className={cn('num shrink-0 font-semibold', concluida && 'text-success')}>{p.pct.toFixed(0)}%</span>
                 </div>
                 {m.usaSaldoAtual ? (
                   <p className="text-[11px] text-muted-foreground">Atualiza sozinha com o seu saldo atual</p>

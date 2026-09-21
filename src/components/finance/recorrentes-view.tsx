@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { CalendarSync, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -83,15 +81,14 @@ export function RecorrentesView({ recorrentes, onNovo, onChanged }: Props) {
 
   function lista(itens: Recorrente[]) {
     return (
-      <div className="flex flex-col gap-2">
+      <div className="divide-y divide-border border-y border-border">
         {itens.map((r) => {
           const isGasto = r.tipo === 'gasto';
           const Icon = isGasto ? catIcon(r.categoria) : CalendarSync;
           const color = isGasto ? catColor(r.categoria) : 'var(--success)';
           return (
-            <Card key={r.id} className={cn('flex items-center gap-3 p-3', !r.ativo && 'opacity-60')}>
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl"
-                style={{ background: `color-mix(in oklab, ${color} 16%, transparent)`, color }}>
+            <div key={r.id} className={cn('flex items-center gap-3 py-3', !r.ativo && 'opacity-60')}>
+              <span className="shrink-0" style={{ color }}>
                 <Icon className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
@@ -101,7 +98,7 @@ export function RecorrentesView({ recorrentes, onNovo, onChanged }: Props) {
                   {r.semana ? ` · Semana ${r.semana}` : ''}
                 </p>
               </div>
-              {!r.ativo ? <Badge variant="secondary" className="shrink-0">Pausado</Badge> : null}
+              {!r.ativo ? <span className="shrink-0 text-xs text-muted-foreground">Pausado</span> : null}
               <span className={cn('num shrink-0 text-sm font-semibold', isGasto ? 'text-destructive' : 'text-success')}>
                 {isGasto ? '−' : '+'}{fmtVal(r.valor)}
               </span>
@@ -117,7 +114,7 @@ export function RecorrentesView({ recorrentes, onNovo, onChanged }: Props) {
                   <Trash2 className="size-4" />
                 </Button>
               </div>
-            </Card>
+            </div>
           );
         })}
       </div>
@@ -128,7 +125,7 @@ export function RecorrentesView({ recorrentes, onNovo, onChanged }: Props) {
     <div className="animate-in fade-in slide-in-from-bottom-2 flex flex-col gap-6 duration-300">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
         <div className="min-w-0">
-          <h1 className="truncate font-display text-2xl font-bold tracking-tight sm:text-3xl">Fixos</h1>
+          <h1 className="truncate font-display text-2xl font-semibold sm:text-3xl">Fixos</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Lançamentos que se repetem todo mês. Nada é lançado sem você confirmar.
           </p>
@@ -148,9 +145,9 @@ export function RecorrentesView({ recorrentes, onNovo, onChanged }: Props) {
         <>
           <Reveal>
             <section className="flex flex-col gap-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <h2 className="font-display text-lg font-semibold">
                 Ativos ({ativos.length})
-              </p>
+              </h2>
               {ativos.length ? lista(ativos) : (
                 <p className="text-sm text-muted-foreground">Nenhuma recorrência ativa.</p>
               )}
@@ -159,9 +156,9 @@ export function RecorrentesView({ recorrentes, onNovo, onChanged }: Props) {
           {pausados.length ? (
             <Reveal>
               <section className="flex flex-col gap-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <h2 className="font-display text-lg font-semibold">
                   Pausados ({pausados.length})
-                </p>
+                </h2>
                 {lista(pausados)}
               </section>
             </Reveal>

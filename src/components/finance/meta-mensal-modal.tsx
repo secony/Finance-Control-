@@ -101,7 +101,7 @@ export function MetaMensalModal({
         </div>
 
         <div className="flex flex-col gap-2 border-t border-border pt-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="text-sm font-semibold">
             Orçamento por categoria (opcional)
           </p>
           <div className="flex flex-col gap-2">
@@ -110,8 +110,7 @@ export function MetaMensalModal({
               return (
                 <div key={cat} className="grid grid-cols-[minmax(0,1fr)_7.5rem] items-center gap-2">
                   <span className="flex min-w-0 items-center gap-2 text-sm">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-md"
-                      style={{ background: `color-mix(in oklab, ${CAT_VARS[i]} 18%, transparent)`, color: CAT_VARS[i] }}>
+                    <span className="shrink-0" style={{ color: CAT_VARS[i] }}>
                       <Icon className="size-3" />
                     </span>
                     <span className="truncate">{cat}</span>

@@ -82,7 +82,7 @@ export function AjusteSaldoModal({
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm">
+          <div className="flex items-center justify-between border-y border-border py-3 text-sm">
             <span className="text-muted-foreground">Saldo calculado pelo app</span>
             <span className="num font-semibold">{fmtVal(saldoCalculado)}</span>
           </div>
@@ -94,7 +94,7 @@ export function AjusteSaldoModal({
           </div>
 
           {temValor ? (
-            <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm">
+            <div className="flex items-center justify-between border-b border-border pb-3 text-sm">
               <span className="text-muted-foreground">Diferença</span>
               <span className={cn('num font-semibold',
                 Math.abs(diferenca) < 0.005 ? '' : diferenca > 0 ? 'text-success' : 'text-destructive')}>
@@ -111,12 +111,12 @@ export function AjusteSaldoModal({
 
           {ajustes.length ? (
             <div className="flex flex-col gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-sm font-semibold">
                 Histórico de ajustes ({ajustes.length})
               </p>
               <div className="flex flex-col gap-1.5">
                 {ajustes.map((a) => (
-                  <div key={a.id} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs">
+                  <div key={a.id} className="flex items-center gap-2 border-t border-border py-2 text-xs first:border-t-0">
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">
                         {MESES_NOMES[MESES_IDS.indexOf(a.mes)]} · informado{' '}
