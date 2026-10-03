@@ -51,9 +51,6 @@ const scoreTone = (s: number) =>
   s >= 70 ? 'text-success' : s >= 40 ? 'text-warning' : 'text-destructive';
 const scoreColor = (s: number) =>
   s >= 70 ? 'var(--success)' : s >= 40 ? 'var(--warning)' : 'var(--destructive)';
-const scoreLabel = (s: number) =>
-  s >= 85 ? 'Excelente' : s >= 70 ? 'Muito bom' : s >= 55 ? 'Bom' : s >= 40 ? 'Regular' : 'Precisa atenção';
-
 function dataCurta(iso: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
@@ -77,6 +74,13 @@ export function MonthView({
   const bateuMeta = c.economiaReal >= meta;
   const score = calcularScore(data, metas, saldoInicial, mesId);
   const explic = explicarScore(data, metas, saldoInicial, mesId);
+  const scoreComponentes = [
+    { label: 'Meta', valor: score.componentes.notaMeta, maximo: 30 },
+    { label: 'Gasto', valor: score.componentes.notaGasto, maximo: 25 },
+    { label: 'Constância', valor: score.componentes.notaConstancia, maximo: 20 },
+    { label: 'Tendência', valor: score.componentes.notaTendencia, maximo: 15 },
+    { label: 'Diversificação', valor: score.componentes.notaDiversificacao, maximo: 10 },
+  ];
   const prev = calcularPrevisoes(data, saldoInicial, mesId);
   const d = data[mesId];
   const lancamentos: Array<{ item: Lancamento; tipo: 'gastos' | 'receitas' | 'rendimentos' }> = [
@@ -191,9 +195,22 @@ export function MonthView({
           <h2 className="font-display text-lg font-semibold">Score financeiro</h2>
           <div className="flex items-end gap-2">
             <span className={cn('num text-4xl font-bold leading-none', scoreTone(score.total))}>{score.total}</span>
-            <span className="pb-1 text-sm text-muted-foreground">/100 · {scoreLabel(score.total)}</span>
+            <span className="pb-1 text-sm text-muted-foreground">/100</span>
           </div>
-          <ProgressBar pct={score.total} color={scoreColor(score.total)} />
+          <div className="flex flex-col gap-2.5">
+            {scoreComponentes.map(({ label, valor, maximo }) => {
+              const percentual = (valor / maximo) * 100;
+              return (
+                <div key={label}>
+                  <div className="flex items-baseline justify-between gap-3 text-xs">
+                    <span className="font-medium">{label}</span>
+                    <span className="num text-muted-foreground">{valor.toFixed(1)} / {maximo}</span>
+                  </div>
+                  <ProgressBar pct={percentual} color={scoreColor(percentual)} height="h-1" className="mt-1.5" />
+                </div>
+              );
+            })}
+          </div>
           <p className="text-xs text-muted-foreground">
             {explic.texto}
             {explic.diff !== 0 ? (
@@ -249,8 +266,8 @@ export function MonthView({
                   <span className="truncate font-medium">{cat}</span>
                   <span className={cn('num shrink-0', estourou ? 'text-destructive' : 'text-muted-foreground')}>{fmtVal(total)} · {pct(total, c.totalGastos)}%</span>
                 </div>
-                <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full" style={{ width: `${pct(total, maiorCategoria)}%`, backgroundColor: color }} />
+                <div className="mt-2 h-1 w-full overflow-hidden rounded-sm bg-muted">
+                  <div className="h-full rounded-sm" style={{ width: `${pct(total, maiorCategoria)}%`, backgroundColor: color }} />
                 </div>
                 <p className={cn('mt-1.5 text-xs', estourou ? 'text-destructive' : 'text-muted-foreground')}>
                   {limite ? `${Math.round(usoPct)}% do limite de ${fmtVal(limite)}` : 'Sem limite definido'}

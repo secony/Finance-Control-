@@ -33,6 +33,8 @@ export function AnnualView({ data, metas, saldoInicial, ajustes, ano, onGoToMes 
   const saldoAtualMostrado = ultimo ? saldos[ultimo] : saldoInicial;
 
   const totalEntradasAnual = computedAll.reduce((a, c) => a + c.totalEntradas, 0);
+  const totalReceitasAnual = computedAll.reduce((a, c) => a + c.totalReceita, 0);
+  const totalRendimentosAnual = computedAll.reduce((a, c) => a + c.totalRend, 0);
   const totalGastosAnual = computedAll.reduce((a, c) => a + c.totalGastos, 0);
   const totalEconomiaAnual = computedAll.reduce((a, c) => a + c.economiaReal, 0);
   const saldoAtualAnual = saldoInicial + totalEconomiaAnual;
@@ -84,6 +86,7 @@ export function AnnualView({ data, metas, saldoInicial, ajustes, ano, onGoToMes 
             <div className="min-w-0 pr-3 sm:pr-6">
               <p className="text-xs text-muted-foreground">Entradas</p>
               <p className="num mt-1 truncate text-base font-semibold text-success sm:text-xl">{fmtVal(totalEntradasAnual)}</p>
+              <p className="mt-1 hidden text-xs text-muted-foreground sm:block">Receitas {fmtVal(totalReceitasAnual)} · Rendimentos {fmtVal(totalRendimentosAnual)}</p>
             </div>
             <div className="min-w-0 border-x border-border px-3 sm:px-6">
               <p className="text-xs text-muted-foreground">Saídas</p>
@@ -144,8 +147,8 @@ export function AnnualView({ data, metas, saldoInicial, ajustes, ano, onGoToMes 
                     <span className="truncate font-medium">{cat}</span>
                     <span className="num shrink-0 text-muted-foreground">{total > 0 ? `${fmtVal(total)} · ${percOfTotal}%` : '—'}</span>
                   </div>
-                  <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full" style={{ width: `${(total / maxCat) * 100}%`, backgroundColor: CAT_VARS[i] }} />
+                  <div className="h-1 w-full overflow-hidden rounded-sm bg-muted">
+                    <div className="h-full rounded-sm" style={{ width: `${(total / maxCat) * 100}%`, backgroundColor: CAT_VARS[i] }} />
                   </div>
                 </div>
               );
