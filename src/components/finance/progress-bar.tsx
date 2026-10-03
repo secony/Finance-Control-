@@ -16,9 +16,9 @@ export function ProgressBar({ pct, color = 'var(--foreground)', className, heigh
     return () => clearTimeout(t);
   }, [pct]);
   return (
-    <div className={cn('w-full overflow-hidden rounded-full bg-muted', height, className)}>
+    <div className={cn('w-full overflow-hidden rounded-sm bg-muted', height, className)}>
       <div
-        className="h-full rounded-full transition-[width] duration-700 ease-out"
+        className="h-full rounded-sm transition-[width] duration-700 ease-out"
         style={{ width: `${w}%`, background: color }}
       />
     </div>

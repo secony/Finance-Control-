@@ -116,6 +116,7 @@ export function DashboardView({
             <div className="min-w-0 pr-3 sm:pr-6">
               <p className="text-xs text-muted-foreground">Entradas</p>
               <p className="num mt-1 truncate text-base font-semibold text-success sm:text-xl">{fmtVal(c.totalEntradas)}</p>
+              <p className="mt-1 hidden text-xs text-muted-foreground sm:block">Receitas {fmtVal(c.totalReceita)} · Rendimentos {fmtVal(c.totalRend)}</p>
             </div>
             <div className="min-w-0 border-x border-border px-3 sm:px-6">
               <p className="text-xs text-muted-foreground">Saídas</p>
@@ -140,9 +141,9 @@ export function DashboardView({
                 <>
                   <p className="num mt-5 text-3xl font-semibold">{pct(c.totalGastos, meta)}%</p>
                   <p className="mt-1 text-sm text-muted-foreground">da meta de gastos de {fmtVal(meta)}</p>
-                  <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div className="mt-5 h-1.5 w-full overflow-hidden rounded-sm bg-muted">
                     <div
-                      className={cn('h-full rounded-full', c.totalGastos > meta ? 'bg-destructive' : 'bg-success')}
+                      className={cn('h-full rounded-sm', c.totalGastos > meta ? 'bg-destructive' : 'bg-success')}
                       style={{ width: `${Math.min(100, pct(c.totalGastos, meta))}%` }}
                     />
                   </div>
@@ -171,8 +172,8 @@ export function DashboardView({
                       <span className="truncate font-medium">{categoria}</span>
                       <span className="num shrink-0 text-muted-foreground">{fmtVal(valor)} · {pct(valor, c.totalGastos)}%</span>
                     </div>
-                    <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted">
-                      <div className="h-full rounded-full" style={{ width: `${pct(valor, maiorCategoria)}%`, backgroundColor: catColor(categoria) }} />
+                    <div className="mt-2 h-1 w-full overflow-hidden rounded-sm bg-muted">
+                      <div className="h-full rounded-sm" style={{ width: `${pct(valor, maiorCategoria)}%`, backgroundColor: catColor(categoria) }} />
                     </div>
                   </div>
                 ))}
