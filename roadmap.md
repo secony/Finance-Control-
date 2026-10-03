@@ -9,3 +9,4 @@
 - [x] Etapa 6 — Refatorar Metas, Fixos, Relatórios e Contas.
 - [x] Etapa 7 — Harmonizar modais e estados de confirmação, erro e carregamento.
 - [ ] Etapa 8 — Validar contraste, tipos e aparência em desktop e celular.
+- [ ] Ajustes finais — detalhamento de entradas, barras discretas e score por componentes.
