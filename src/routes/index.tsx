@@ -42,6 +42,9 @@ export const Route = createFileRoute('/')({
       { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap' },
     ],
   }),
+  validateSearch: (search: Record<string, unknown>): { categoria?: string } => ({
+    categoria: typeof search.categoria === 'string' && search.categoria ? search.categoria : undefined,
+  }),
   component: FinancePage,
 });
 

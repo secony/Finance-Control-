@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import {
   ArrowDownRight, ArrowUpRight, Download, FileText, Landmark, Pencil, Plus,
-  Receipt, Trash2,
+  Receipt, Trash2, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -51,6 +52,9 @@ const scoreTone = (s: number) =>
   s >= 70 ? 'text-success' : s >= 40 ? 'text-warning' : 'text-destructive';
 const scoreColor = (s: number) =>
   s >= 70 ? 'var(--success)' : s >= 40 ? 'var(--warning)' : 'var(--destructive)';
+const slugCat = (cat: string) =>
+  cat.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '-');
+
 function dataCurta(iso: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
@@ -65,6 +69,23 @@ export function MonthView({
   const [filtro, setFiltro] = useState<'todos' | 'saidas' | 'entradas'>('todos');
   // Reseta o filtro para "Todos" sempre que o mês (ou ano) muda.
   useEffect(() => { setFiltro('todos'); }, [mesId, ano]);
+  const search = useSearch({ from: '/' });
+  const navigate = useNavigate({ from: '/' });
+  const catAtiva = CATS.find((cat) => slugCat(cat) === search.categoria) ?? null;
+  const setCategoria = (cat: string | null) =>
+    navigate({ search: (p) => ({ ...p, categoria: cat ? slugCat(cat) : undefined }), replace: true, resetScroll: false });
+  const listaRef = useRef<HTMLElement>(null);
+  const mesAnterior = useRef(`${ano}-${mesId}`);
+  useEffect(() => {
+    const k = `${ano}-${mesId}`;
+    if (mesAnterior.current !== k) { mesAnterior.current = k; if (search.categoria) setCategoria(null); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mesId, ano]);
+  function clicarCategoriaTabela(cat: string) {
+    if (catAtiva === cat) { setCategoria(null); return; }
+    setCategoria(cat);
+    requestAnimationFrame(() => listaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
   const idx = MESES_IDS.indexOf(mesId);
   const mesNome = MESES_NOMES[idx];
   const c = computeMes(data, mesId);
@@ -88,9 +109,13 @@ export function MonthView({
     ...d.receitas.map((item) => ({ item, tipo: 'receitas' as const })),
     ...d.rendimentos.map((item) => ({ item, tipo: 'rendimentos' as const })),
   ];
-  const totalSaidas = d.gastos.length;
-  const totalEntradas = d.receitas.length + d.rendimentos.length;
-  const totalTodos = lancamentos.length;
+  const chips = CATS.map((cat, i) => ({
+    cat, i, count: lancamentos.filter((l) => l.item.categoria === cat).length,
+  })).filter((x) => x.count > 0);
+  const daCategoria = catAtiva ? lancamentos.filter((l) => l.item.categoria === catAtiva) : lancamentos;
+  const totalSaidas = daCategoria.filter((l) => l.tipo === 'gastos').length;
+  const totalEntradas = daCategoria.length - totalSaidas;
+  const totalTodos = daCategoria.length;
   const categorias = CATS.map((cat, i) => ({
     cat,
     color: CAT_VARS[i],
@@ -99,9 +124,9 @@ export function MonthView({
   })).filter(({ total, limite }) => total > 0 || limite).sort((a, b) => b.total - a.total);
   const maiorCategoria = Math.max(...categorias.map(({ total }) => total), 1);
   const lancamentosFiltrados =
-    filtro === 'saidas' ? lancamentos.filter((l) => l.tipo === 'gastos')
-    : filtro === 'entradas' ? lancamentos.filter((l) => l.tipo !== 'gastos')
-    : lancamentos;
+    filtro === 'saidas' ? daCategoria.filter((l) => l.tipo === 'gastos')
+    : filtro === 'entradas' ? daCategoria.filter((l) => l.tipo !== 'gastos')
+    : daCategoria;
 
   async function confirmDelete() {
     if (!toDelete) return;
@@ -299,7 +324,11 @@ export function MonthView({
               const estourou = !!limite && total > limite;
               const perto = !!limite && !estourou && usoPct >= 90;
               return (
-                <TableRow key={cat}>
+                <TableRow key={cat}
+                  onClick={() => clicarCategoriaTabela(cat)}
+                  aria-selected={catAtiva === cat}
+                  title={catAtiva === cat ? 'Remover filtro' : `Filtrar lançamentos por ${cat}`}
+                  className={cn('cursor-pointer', catAtiva === cat && 'bg-primary/10 shadow-[inset_2px_0_0_var(--primary)] hover:bg-primary/15')}>
                   <TableCell>
                     <span className="flex items-center gap-2 whitespace-nowrap">
                       <Icon className="size-3.5 shrink-0" style={{ color: CAT_VARS[i] }} />
@@ -358,30 +387,57 @@ export function MonthView({
 
       {/* Lançamentos */}
       <Reveal>
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-xl font-semibold">Lançamentos do mês <span className="text-sm font-normal text-muted-foreground">({totalTodos})</span></h2>
+      <section ref={listaRef} className="flex scroll-mt-6 flex-col gap-3">
+        <h2 className="font-display text-xl font-semibold">
+          Lançamentos do mês
+          {catAtiva ? <span> · {catAtiva}</span> : null}
+          {' '}<span className="text-sm font-normal text-muted-foreground">({totalTodos})</span>
+        </h2>
+        <div className="flex flex-col-reverse gap-3 lg:flex-row lg:items-center lg:justify-between">
+          {chips.length > 0 ? (
+            <div className="-mx-1 flex min-w-0 gap-1.5 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:pb-0" role="group" aria-label="Filtrar por categoria">
+              {chips.map(({ cat, i, count }) => {
+                const ativo = catAtiva === cat;
+                const Icon = CAT_LUCIDE[i];
+                return (
+                  <button key={cat} type="button" aria-pressed={ativo}
+                    onClick={() => setCategoria(ativo ? null : cat)}
+                    className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                      ativo ? 'border-primary bg-primary/15 text-foreground' : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground')}>
+                    <Icon className="size-3.5" style={{ color: CAT_VARS[i] }} />
+                    {cat} <span className="num">· {count}</span>
+                    {ativo ? <X className="size-3.5" aria-label="Limpar filtro" /> : null}
+                  </button>
+                );
+              })}
+            </div>
+          ) : <span />}
           <ToggleGroup
             type="single"
             value={filtro}
             onValueChange={(v) => { if (v) setFiltro(v as 'todos' | 'saidas' | 'entradas'); }}
             variant="outline"
             size="sm"
-            className="rounded-sm border border-border bg-muted/30 p-0.5"
+            className="shrink-0 self-start rounded-sm border border-border bg-muted/30 p-0.5 lg:self-auto"
             aria-label="Filtrar lançamentos"
           >
-            <ToggleGroupItem value="todos" className="gap-1.5 rounded-sm px-3 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
-              Todos <span className="num text-muted-foreground data-[state=on]:text-primary-foreground">({totalTodos})</span>
+            <ToggleGroupItem value="todos" className="group gap-1.5 rounded-sm px-3 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+              Todos <span className="num text-muted-foreground group-data-[state=on]:font-semibold group-data-[state=on]:text-primary-foreground">({totalTodos})</span>
             </ToggleGroupItem>
-            <ToggleGroupItem value="saidas" className="gap-1.5 rounded-sm px-3 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
-              Saídas <span className="num text-muted-foreground data-[state=on]:text-primary-foreground">({totalSaidas})</span>
+            <ToggleGroupItem value="saidas" className="group gap-1.5 rounded-sm px-3 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+              Saídas <span className="num text-muted-foreground group-data-[state=on]:font-semibold group-data-[state=on]:text-primary-foreground">({totalSaidas})</span>
             </ToggleGroupItem>
-            <ToggleGroupItem value="entradas" className="gap-1.5 rounded-sm px-3 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
-              Entradas <span className="num text-muted-foreground data-[state=on]:text-primary-foreground">({totalEntradas})</span>
+            <ToggleGroupItem value="entradas" className="group gap-1.5 rounded-sm px-3 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+              Entradas <span className="num text-muted-foreground group-data-[state=on]:font-semibold group-data-[state=on]:text-primary-foreground">({totalEntradas})</span>
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
-        {lancamentosFiltrados.length === 0 ? (
+        {lancamentosFiltrados.length === 0 && catAtiva ? (
+          <div className="flex flex-col items-start gap-3 border-y border-border py-8">
+            <p className="text-sm text-muted-foreground">Nenhum lançamento nesta categoria{filtro !== 'todos' ? ' com este filtro' : ''}.</p>
+            <Button variant="outline" size="sm" onClick={() => setCategoria(null)}><X className="size-4" /> Limpar filtro</Button>
+          </div>
+        ) : lancamentosFiltrados.length === 0 ? (
           <EmptyState
             icon={Receipt}
             title="Nenhum lançamento neste mês"
