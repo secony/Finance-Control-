@@ -32,7 +32,7 @@ export function GoalsView({ ano, data, saldoInicial, ajustes, metasNomeadas, onN
   const ultimoComDados = [...MESES_IDS].reverse().find((id) => {
     const c = computeMes(data, id); return c.totalEntradas > 0 || c.totalGastos > 0;
   }) as MesId | undefined;
-  const { mediaEconomia } = calcularPrevisoes(data, saldoInicial, ultimoComDados ?? MESES_IDS[0]);
+  const { mediaEconomia } = calcularPrevisoes(data, saldoInicial, ultimoComDados ?? MESES_IDS[0], ajustes);
   const saldos = computeSaldos(data, saldoInicial, ajustes);
   const saldoAtual = saldos[MESES_IDS[new Date().getMonth()]];
 

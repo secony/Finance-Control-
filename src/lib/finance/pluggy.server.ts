@@ -240,7 +240,8 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
         const novos = txs
           .filter((t) => !jaImportados.has(t.id))
           .map((t) => {
-            const dt = new Date(t.date);
+            const dataLocal = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t.date));
+            const [yy, mm, dd] = dataLocal.split('-').map(Number);
             const amount = Number(t.amount) || 0;
             const isGasto = typeof t.type === 'string'
               ? String(t.type).toUpperCase() === 'DEBIT'
@@ -249,11 +250,12 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
             const rendAuto = !isGasto && isRendimentoAutomatico(descricao);
             return {
               user_id: conta.user_id,
-              ano: dt.getUTCFullYear(),
-              mes: MESES[dt.getUTCMonth()],
+              ano: yy,
+              mes: MESES[mm - 1],
+              data: dataLocal,
               tipo: isGasto ? 'gasto' : rendAuto ? 'rendimento' : 'receita',
               categoria: categoriaAutomatica(descricao),
-              semana: semanaDoDia(dt.getUTCDate()),
+              semana: semanaDoDia(dd),
               valor: Math.abs(amount),
               descricao,
               origem: 'open_finance',

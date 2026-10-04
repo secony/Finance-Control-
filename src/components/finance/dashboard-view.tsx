@@ -2,7 +2,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, Plus, Receipt, Scale } from '
 import { Button } from '@/components/ui/button';
 import {
   MESES_IDS, MESES_NOMES, type AjusteSaldo, type AnoData, type Lancamento, type MetaCategoria,
-  type MetaNomeada, type MesId, type Recorrente,
+  type MetaNomeada, type MesId, type Recorrente, dataCurtaLanc, ordenarPorData,
 } from '@/lib/finance/constants';
 import { computeMes, computeSaldos, fmtVal, pct } from '@/lib/finance/logic';
 import { catColor } from '@/lib/finance/theme';
@@ -65,11 +65,11 @@ export function DashboardView({
   ).sort((a, b) => b[1] - a[1]);
   const maiorCategoria = categorias[0]?.[1] ?? 0;
 
-  const ultimos: Row[] = [
+  const ultimos: Row[] = ordenarPorData([
     ...d.gastos.map((item) => ({ item, tipo: 'gastos' as const })),
     ...d.receitas.map((item) => ({ item, tipo: 'receitas' as const })),
     ...d.rendimentos.map((item) => ({ item, tipo: 'rendimentos' as const })),
-  ].sort((a, b) => (a.item.created_at < b.item.created_at ? 1 : -1)).slice(0, 5);
+  ]).slice(0, 5);
 
   const comparacao = Math.abs(deltaSaldo) < 1
     ? `Praticamente estável em relação a ${mesIdx > 0 ? MESES_NOMES[mesIdx - 1] : 'dezembro'}.`
@@ -209,7 +209,7 @@ export function DashboardView({
                   const isGasto = tipo === 'gastos';
                   return (
                     <div key={item.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 py-3.5">
-                      <span className="num text-xs text-muted-foreground">{dataCurta(item.created_at)}</span>
+                      <span className="num text-xs text-muted-foreground">{dataCurtaLanc(item.data)}</span>
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium">{item.descricao || item.categoria || 'Sem descrição'}</span>
                         <span className="block truncate text-xs text-muted-foreground">{item.categoria || (isGasto ? 'Sem categoria' : tipo === 'receitas' ? 'Receita' : 'Rendimento')}</span>

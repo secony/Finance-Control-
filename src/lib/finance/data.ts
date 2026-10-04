@@ -2,6 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import {
   emptyAno, type AjusteSaldo, type AnoData, type Lancamento, type MesId,
   type ContaBancaria, type MetaCategoria, type MetaNomeada, type Recorrente, type Tipo,
+  limitesDoMes, mesDeData, semanaDoDia,
 } from './constants';
 
 export async function fetchAno(userId: string, ano: number): Promise<{
@@ -14,7 +15,7 @@ export async function fetchAno(userId: string, ano: number): Promise<{
   saldoInicial: number;
 }> {
   const [lancRes, metaRes, goalRes, saldoRes, catRes, recRes, ajusteRes] = await Promise.all([
-    supabase.from('lancamentos').select('*').eq('ano', ano).eq('user_id', userId).order('created_at', { ascending: true }),
+    supabase.from('lancamentos').select('*').eq('ano', ano).eq('user_id', userId).order('data', { ascending: true }).order('created_at', { ascending: true }),
     supabase.from('metas_mensais').select('*').eq('ano', ano).eq('user_id', userId),
     supabase.from('metas_nomeadas').select('*').eq('ano', ano).eq('user_id', userId).order('created_at', { ascending: true }),
     supabase.from('saldos_iniciais').select('*').eq('ano', ano).eq('user_id', userId).maybeSingle(),
@@ -22,6 +23,9 @@ export async function fetchAno(userId: string, ano: number): Promise<{
     supabase.from('lancamentos_recorrentes').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
     supabase.from('ajustes_saldo').select('*').eq('ano', ano).eq('user_id', userId).order('created_at', { ascending: true }),
   ]);
+  for (const r of [lancRes, metaRes, goalRes, saldoRes, catRes, recRes, ajusteRes]) {
+    if (r.error) throw new Error(r.error.message);
+  }
 
   const data = emptyAno();
   (lancRes.data || []).forEach((row: any) => {
@@ -38,6 +42,7 @@ export async function fetchAno(userId: string, ano: number): Promise<{
       recorrenteId: row.recorrente_id ?? null,
       origem: (row.origem === 'open_finance' ? 'open_finance' : 'manual'),
       pluggyTransactionId: row.pluggy_transaction_id ?? null,
+      data: row.data,
       created_at: row.created_at,
     };
     if (row.tipo === 'gasto') data[mes].gastos.push(lanc);
@@ -89,21 +94,40 @@ export async function fetchAno(userId: string, ano: number): Promise<{
     created_at: a.created_at,
   }));
 
-  let saldoInicial = 0;
-  if (saldoRes.data) saldoInicial = Number(saldoRes.data.valor_inicial);
+  const saldoInicial = saldoRes.data
+    ? Number(saldoRes.data.valor_inicial)
+    : await saldoDezembroAnterior(userId, ano - 1, 1);
 
   return { data, metas, metasNomeadas, metasCategorias, recorrentes, ajustes, saldoInicial };
 }
 
+/** Saldo de dezembro de `ano`, calculado (sem gravar nada). Recursivo até 5 anos para trás. */
+async function saldoDezembroAnterior(userId: string, ano: number, nivel: number): Promise<number> {
+  if (nivel > 5) return 0;
+  const [sRes, lRes, aRes] = await Promise.all([
+    supabase.from('saldos_iniciais').select('valor_inicial').eq('user_id', userId).eq('ano', ano).maybeSingle(),
+    supabase.from('lancamentos').select('tipo, valor').eq('user_id', userId).eq('ano', ano),
+    supabase.from('ajustes_saldo').select('diferenca').eq('user_id', userId).eq('ano', ano),
+  ]);
+  for (const r of [sRes, lRes, aRes]) if (r.error) throw new Error(r.error.message);
+  const temDados = !!sRes.data || (lRes.data?.length ?? 0) > 0 || (aRes.data?.length ?? 0) > 0;
+  const inicial = sRes.data ? Number(sRes.data.valor_inicial)
+    : temDados || nivel < 5 ? await saldoDezembroAnterior(userId, ano - 1, nivel + 1) : 0;
+  const mov = (lRes.data || []).reduce((a, l: any) => a + (l.tipo === 'gasto' ? -1 : 1) * Number(l.valor), 0);
+  const aj = (aRes.data || []).reduce((a, x: any) => a + Number(x.diferenca), 0);
+  return inicial + mov + aj;
+}
+
 export async function insertLancamento(userId: string, ano: number, mes: MesId, tipo: Tipo, payload: {
-  valor: number; descricao?: string; categoria?: string | null; semana?: number | null; recorrenteId?: string | null;
+  valor: number; descricao?: string; categoria?: string | null; semana?: number | null; recorrenteId?: string | null; data: string;
 }) {
+  const der = mesDeData(payload.data);
   const { error } = await supabase.from('lancamentos').insert({
-    user_id: userId, ano, mes, tipo,
+    user_id: userId, ano: der.ano, mes: der.mes, tipo, data: payload.data,
     valor: payload.valor,
     descricao: payload.descricao || '',
     categoria: payload.categoria ?? null,
-    semana: payload.semana ?? null,
+    semana: der.semana,
     recorrente_id: payload.recorrenteId ?? null,
   });
   if (error) throw error;
@@ -139,17 +163,22 @@ export async function deleteRecorrente(id: string) {
 
 export async function lancarRecorrentes(userId: string, ano: number, mes: MesId, recs: Recorrente[]) {
   if (!recs.length) return;
-  const { error } = await supabase.from('lancamentos').insert(
-    recs.map((r) => ({
-      user_id: userId, ano, mes, tipo: r.tipo,
+  const { min, ultimoDia } = limitesDoMes(ano, mes);
+  for (const r of recs) {
+    const sem = r.semana ?? 1;
+    const dia = Math.min(ultimoDia, [1, 8, 15, 22][Math.max(0, Math.min(3, sem - 1))]);
+    const data = `${min.slice(0, 8)}${String(dia).padStart(2, '0')}`;
+    const { error } = await supabase.from('lancamentos').insert({
+      user_id: userId, ano, mes, tipo: r.tipo, data,
       valor: r.valor,
       descricao: r.descricao || '',
       categoria: r.tipo === 'gasto' ? r.categoria : null,
-      semana: r.tipo === 'rendimento' ? null : (r.semana ?? 1),
+      semana: semanaDoDia(dia),
       recorrente_id: r.id,
-    })),
-  );
-  if (error) throw error;
+    });
+    // 23505 = já lançado neste mês (índice único) → sucesso silencioso.
+    if (error && error.code !== '23505') throw error;
+  }
 }
 
 /* ---------- Orçamento por categoria ---------- */
@@ -200,14 +229,18 @@ export function recorrentesPendentes(recorrentes: Recorrente[], data: AnoData, m
 
 
 export async function updateLancamento(id: string, payload: {
-  valor: number; descricao?: string; categoria?: string | null; semana?: number | null;
+  valor: number; descricao?: string; categoria?: string | null; semana?: number | null; data?: string;
 }) {
-  const { error } = await supabase.from('lancamentos').update({
+  const upd: Record<string, unknown> = {
     valor: payload.valor,
     descricao: payload.descricao || '',
     categoria: payload.categoria ?? null,
-    semana: payload.semana ?? null,
-  }).eq('id', id);
+  };
+  if (payload.data) {
+    const der = mesDeData(payload.data);
+    Object.assign(upd, { data: payload.data, ano: der.ano, mes: der.mes, semana: der.semana });
+  }
+  const { error } = await supabase.from('lancamentos').update(upd).eq('id', id);
   if (error) throw error;
 }
 

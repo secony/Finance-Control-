@@ -20,7 +20,7 @@ import { EmptyState } from './empty-state';
 import type { LancamentoEditing } from './lancamento-modal';
 import {
   CATS, MESES_IDS, MESES_NOMES, type AjusteSaldo, type AnoData, type Lancamento, type MesId,
-  type MetaCategoria, type MetaNomeada, type Recorrente,
+  type MetaCategoria, type MetaNomeada, type Recorrente, dataCurtaLanc, ordenarPorData,
 } from '@/lib/finance/constants';
 import {
   calcularPrevisoes, calcularScore, computeMes, computeSaldos, explicarScore, fmt, fmtVal, getMeta, pct,
@@ -93,8 +93,8 @@ export function MonthView({
   const saldoAnterior = idx === 0 ? saldoInicial : saldos[MESES_IDS[idx - 1]];
   const meta = getMeta(metas, mesId);
   const bateuMeta = c.economiaReal >= meta;
-  const score = calcularScore(data, metas, saldoInicial, mesId);
-  const explic = explicarScore(data, metas, saldoInicial, mesId);
+  const score = calcularScore(data, metas, saldoInicial, mesId, ajustes);
+  const explic = explicarScore(data, metas, saldoInicial, mesId, ajustes);
   const scoreComponentes = [
     { label: 'Meta', valor: score.componentes.notaMeta, maximo: 30 },
     { label: 'Gasto', valor: score.componentes.notaGasto, maximo: 25 },
@@ -102,13 +102,13 @@ export function MonthView({
     { label: 'Tendência', valor: score.componentes.notaTendencia, maximo: 15 },
     { label: 'Diversificação', valor: score.componentes.notaDiversificacao, maximo: 10 },
   ];
-  const prev = calcularPrevisoes(data, saldoInicial, mesId);
+  const prev = calcularPrevisoes(data, saldoInicial, mesId, ajustes);
   const d = data[mesId];
-  const lancamentos: Array<{ item: Lancamento; tipo: 'gastos' | 'receitas' | 'rendimentos' }> = [
+  const lancamentos: Array<{ item: Lancamento; tipo: 'gastos' | 'receitas' | 'rendimentos' }> = ordenarPorData([
     ...d.gastos.map((item) => ({ item, tipo: 'gastos' as const })),
     ...d.receitas.map((item) => ({ item, tipo: 'receitas' as const })),
     ...d.rendimentos.map((item) => ({ item, tipo: 'rendimentos' as const })),
-  ];
+  ]);
   const chips = CATS.map((cat, i) => ({
     cat, i, count: lancamentos.filter((l) => l.item.categoria === cat).length,
   })).filter((x) => x.count > 0);
@@ -151,7 +151,7 @@ export function MonthView({
               <Button variant="ghost" size="sm" onClick={() => exportarCSV(data, ano, mesId)} aria-label="Exportar CSV do mês">
                 <Download className="size-4" /><span className="hidden sm:inline">CSV</span>
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => exportarPDF(data, metas, metasNomeadas, saldoInicial, ano, mesId)} aria-label="Exportar relatório PDF">
+              <Button variant="ghost" size="sm" onClick={() => exportarPDF(data, metas, metasNomeadas, saldoInicial, ano, mesId, ajustes)} aria-label="Exportar relatório PDF">
                 <FileText className="size-4" /><span className="hidden sm:inline">PDF</span>
               </Button>
               <Button onClick={onNovoLancamento} size="sm"><Plus className="size-4" /> Novo lançamento</Button>
@@ -449,7 +449,7 @@ export function MonthView({
               const isGasto = tipo === 'gastos';
               return (
                 <div key={item.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto_auto] items-center gap-3 py-3.5">
-                  <span className="num text-xs text-muted-foreground">{dataCurta(item.created_at)}</span>
+                  <span className="num text-xs text-muted-foreground">{dataCurtaLanc(item.data)}</span>
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 truncate text-sm font-medium">
                       {item.origem === 'open_finance' ? (

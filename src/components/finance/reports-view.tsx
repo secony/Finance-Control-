@@ -55,7 +55,7 @@ export function ReportsView({
               <Download className="size-4" /> CSV de {mesNome}
             </Button>
             <Button variant="outline" size="sm"
-              onClick={() => exportarPDF(data, metas, metasNomeadas, saldoInicial, ano, mesSelecionado)}>
+              onClick={() => exportarPDF(data, metas, metasNomeadas, saldoInicial, ano, mesSelecionado, ajustes)}>
               <FileText className="size-4" /> PDF de {mesNome}
             </Button>
           </div>
