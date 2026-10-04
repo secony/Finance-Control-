@@ -42,7 +42,7 @@ function mesesDaJanela(j: JanelaTempo, hojeMes: MesId): MesId[] {
 
 function dentroDoPeriodo(item: Lancamento, j: JanelaTempo, now: Date) {
   if (!POR_DATA.has(j.kind)) return true;
-  const d = new Date(item.created_at);
+  const d = new Date(`${item.data}T12:00:00`);
   if (Number.isNaN(d.getTime())) return false;
   if (j.kind === 'hoje') return d.toDateString() === now.toDateString();
   if (j.kind === 'ontem') {

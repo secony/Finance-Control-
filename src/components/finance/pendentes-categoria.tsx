@@ -36,7 +36,7 @@ export function PendentesCategoria({ data, onChanged }: Props) {
     });
     return out
       .filter((p) => !ignorados.includes(p.item.id))
-      .sort((a, b) => (a.item.created_at < b.item.created_at ? 1 : -1));
+      .sort((a, b) => a.item.data === b.item.data ? (a.item.created_at < b.item.created_at ? 1 : -1) : (a.item.data < b.item.data ? 1 : -1));
   }, [data, ignorados]);
 
   if (pendentes.length === 0) return null;

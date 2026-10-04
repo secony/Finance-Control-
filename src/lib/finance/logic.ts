@@ -50,7 +50,7 @@ export function getMeta(metas: Record<string, number>, mesId: MesId) {
   return metas[mesId] ?? META_PADRAO;
 }
 
-export function calcularScore(data: AnoData, metas: Record<string, number>, saldoInicial: number, mesId: MesId) {
+export function calcularScore(data: AnoData, metas: Record<string, number>, saldoInicial: number, mesId: MesId, ajustes: AjusteSaldo[] = []) {
   const idx = MESES_IDS.indexOf(mesId);
   const c = computeMes(data, mesId);
   const meta = getMeta(metas, mesId);
@@ -68,7 +68,7 @@ export function calcularScore(data: AnoData, metas: Record<string, number>, sald
   const cumpridos = mesesComDadosConstancia.filter((id) => computeMes(data, id).economiaReal >= getMeta(metas, id)).length;
   const notaConstancia = mesesComDadosConstancia.length > 0 ? (cumpridos / mesesComDadosConstancia.length) * 20 : 0;
 
-  const saldos = computeSaldos(data, saldoInicial);
+  const saldos = computeSaldos(data, saldoInicial, ajustes);
   const idxRef = Math.max(0, idx - 3);
   const saldoAtualMes = saldos[mesId];
   const saldoRef = idx >= 3 ? saldos[MESES_IDS[idxRef]] : saldoInicial;
@@ -94,16 +94,16 @@ export function calcularScore(data: AnoData, metas: Record<string, number>, sald
   };
 }
 
-export function explicarScore(data: AnoData, metas: Record<string, number>, saldoInicial: number, mesId: MesId) {
+export function explicarScore(data: AnoData, metas: Record<string, number>, saldoInicial: number, mesId: MesId, ajustes: AjusteSaldo[] = []) {
   const idx = MESES_IDS.indexOf(mesId);
-  const atual = calcularScore(data, metas, saldoInicial, mesId);
+  const atual = calcularScore(data, metas, saldoInicial, mesId, ajustes);
   if (idx === 0) return { texto: 'Primeiro mês do ano — ainda não há mês anterior para comparar.', diff: 0 };
   const anteriorId = MESES_IDS[idx - 1];
   const cAnt = computeMes(data, anteriorId);
   if (cAnt.totalEntradas === 0 && cAnt.totalGastos === 0) {
     return { texto: 'O mês anterior não tem dados suficientes para comparação.', diff: 0 };
   }
-  const anterior = calcularScore(data, metas, saldoInicial, anteriorId);
+  const anterior = calcularScore(data, metas, saldoInicial, anteriorId, ajustes);
   const diff = atual.total - anterior.total;
   const labels: Record<string, string> = {
     notaMeta: 'o cumprimento da meta de economia',
@@ -124,9 +124,9 @@ export function explicarScore(data: AnoData, metas: Record<string, number>, sald
   return { texto, diff };
 }
 
-export function calcularPrevisoes(data: AnoData, saldoInicial: number, mesId: MesId) {
+export function calcularPrevisoes(data: AnoData, saldoInicial: number, mesId: MesId, ajustes: AjusteSaldo[] = []) {
   const idx = MESES_IDS.indexOf(mesId);
-  const saldos = computeSaldos(data, saldoInicial);
+  const saldos = computeSaldos(data, saldoInicial, ajustes);
   const saldoAtual = saldos[mesId];
 
   const mesesComDados = MESES_IDS.slice(0, idx + 1).filter((id) => {

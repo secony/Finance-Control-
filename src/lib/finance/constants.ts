@@ -20,6 +20,8 @@ export interface Lancamento {
   recorrenteId: string | null;
   origem: 'manual' | 'open_finance';
   pluggyTransactionId: string | null;
+  /** Data real da transação (AAAA-MM-DD). */
+  data: string;
   created_at: string;
 }
 
@@ -88,4 +90,35 @@ export function emptyAno(): AnoData {
   const d = {} as AnoData;
   MESES_IDS.forEach((m) => { d[m] = { gastos: [], receitas: [], rendimentos: [] }; });
   return d;
+}
+
+export function semanaDoDia(dia: number): number {
+  return Math.min(4, Math.floor((dia - 1) / 7) + 1);
+}
+export function mesDeData(iso: string): { ano: number; mes: MesId; semana: number } {
+  const [y, m, d] = iso.split('-').map(Number);
+  return { ano: y, mes: MESES_IDS[m - 1], semana: semanaDoDia(d) };
+}
+const pad = (n: number) => String(n).padStart(2, '0');
+export function hojeISO(): string {
+  const n = new Date(); return `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}`;
+}
+export function limitesDoMes(ano: number, mes: MesId) {
+  const m = MESES_IDS.indexOf(mes) + 1;
+  const ult = new Date(ano, m, 0).getDate();
+  return { min: `${ano}-${pad(m)}-01`, max: `${ano}-${pad(m)}-${pad(ult)}`, ultimoDia: ult };
+}
+export function dataPadrao(ano: number, mes: MesId): string {
+  const h = hojeISO(); const { min, max } = limitesDoMes(ano, mes);
+  return h >= min && h <= max ? h : min;
+}
+export function ordenarPorData<T extends { item: Lancamento }>(arr: T[]): T[] {
+  return [...arr].sort((a, b) => a.item.data === b.item.data
+    ? (a.item.created_at < b.item.created_at ? 1 : -1)
+    : (a.item.data < b.item.data ? 1 : -1));
+}
+export function dataCurtaLanc(iso: string) {
+  const d = new Date(`${iso}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '');
 }
