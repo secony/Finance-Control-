@@ -104,7 +104,7 @@ export type Database = {
           ano: number
           categoria?: string | null
           created_at?: string
-          data: string
+          data?: string
           descricao?: string | null
           id?: string
           mes: string
