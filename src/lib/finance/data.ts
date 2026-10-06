@@ -231,7 +231,7 @@ export function recorrentesPendentes(recorrentes: Recorrente[], data: AnoData, m
 export async function updateLancamento(id: string, payload: {
   valor: number; descricao?: string; categoria?: string | null; semana?: number | null; data?: string;
 }) {
-  const upd: Record<string, unknown> = {
+  const upd: { valor: number; descricao: string; categoria: string | null; data?: string; ano?: number; mes?: string; semana?: number } = {
     valor: payload.valor,
     descricao: payload.descricao || '',
     categoria: payload.categoria ?? null,
