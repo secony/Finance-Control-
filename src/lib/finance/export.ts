@@ -1,5 +1,5 @@
 import {
-  MESES_IDS, MESES_NOMES, CATS, CAT_ICONS,
+  MESES_IDS, MESES_NOMES, CATS_VIEW, CAT_ICONS,
   type AjusteSaldo, type AnoData, type MesId, type MetaNomeada,
 } from './constants';
 import {
@@ -55,7 +55,7 @@ export function exportarPDF(
   const score = calcularScore(data, metas, saldoInicial, mesId, ajustes);
   const explicacao = explicarScore(data, metas, saldoInicial, mesId, ajustes);
   const prev = calcularPrevisoes(data, saldoInicial, mesId, ajustes);
-  const catRows = CATS.map((cat, i) => {
+  const catRows = CATS_VIEW.map((cat, i) => {
     const total = catWeeks[cat].reduce((a, b) => a + b, 0);
     return total > 0 ? `<tr><td>${CAT_ICONS[i]} ${cat}</td><td style="text-align:right">${fmtVal(total)}</td></tr>` : '';
   }).join('');
@@ -106,7 +106,7 @@ export function exportarPDFAnual(
     return `<tr><td>${MESES_NOMES[i]}</td><td style="text-align:right;color:#16a34a">${fmtVal(c.totalEntradas)}</td><td style="text-align:right;color:#dc2626">${fmtVal(c.totalGastos)}</td><td style="text-align:right;color:${c.economiaReal >= 0 ? '#16a34a' : '#dc2626'}">${fmtVal(c.economiaReal)}</td><td style="text-align:right">${fmtVal(saldos[id])}</td></tr>`;
   }).join('');
 
-  const catTotais = CATS.map((cat, i) => ({
+  const catTotais = CATS_VIEW.map((cat, i) => ({
     cat, icon: CAT_ICONS[i],
     total: computed.reduce((a, c) => a + (c.catWeeks[cat] || [0, 0, 0, 0]).reduce((x, y) => x + y, 0), 0),
   })).filter((c) => c.total > 0).sort((a, b) => b.total - a.total);

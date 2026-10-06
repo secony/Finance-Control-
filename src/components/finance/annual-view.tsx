@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/table';
 import { Reveal } from '@/components/ui/reveal';
 import {
-  CATS, MESES_IDS, MESES_NOMES, type AjusteSaldo, type AnoData, type MesId,
+  CATS_VIEW, MESES_IDS, MESES_NOMES, type AjusteSaldo, type AnoData, type MesId,
 } from '@/lib/finance/constants';
 import { computeMes, computeSaldos, fmt, fmtVal, getMeta, pct } from '@/lib/finance/logic';
 import { CAT_VARS } from '@/lib/finance/theme';
@@ -41,7 +41,7 @@ export function AnnualView({ data, metas, saldoInicial, ajustes, ano, onGoToMes 
   const percEco = pct(totalEconomiaAnual, totalEntradasAnual);
   const mesesAtivos = computedAll.filter((c) => c.totalEntradas > 0).length;
 
-  const catTotals = CATS.map((cat) =>
+  const catTotals = CATS_VIEW.map((cat) =>
     computedAll.reduce((a, c) => a + (c.catWeeks[cat] || [0, 0, 0, 0]).reduce((x, y) => x + y, 0), 0));
   const maxCat = Math.max(...catTotals, 1);
   const totalGeral = catTotals.reduce((a, b) => a + b, 0);
@@ -138,7 +138,7 @@ export function AnnualView({ data, metas, saldoInicial, ajustes, ano, onGoToMes 
           <h2 className="font-display text-xl font-semibold">Gastos por categoria</h2>
           <p className="mt-1 text-sm text-muted-foreground">Distribuição acumulada no ano.</p>
           <div className="mt-5 flex flex-col gap-4">
-            {CATS.map((cat, i) => {
+            {CATS_VIEW.map((cat, i) => {
               const total = catTotals[i];
               const percOfTotal = totalGeral > 0 ? ((total / totalGeral) * 100).toFixed(1) : '0';
               return (
@@ -202,7 +202,7 @@ export function AnnualView({ data, metas, saldoInicial, ajustes, ano, onGoToMes 
                   Gastos por Categoria
                 </TableCell>
               </TableRow>
-              {CATS.map((cat, i) => {
+              {CATS_VIEW.map((cat, i) => {
                 const vals = computedAll.map((c) => (c.catWeeks[cat] || [0, 0, 0, 0]).reduce((a, b) => a + b, 0));
                 const tot = vals.reduce((a, b) => a + b, 0);
                 return (

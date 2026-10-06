@@ -254,7 +254,8 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
               mes: MESES[mm - 1],
               data: dataLocal,
               tipo: isGasto ? 'gasto' : rendAuto ? 'rendimento' : 'receita',
-              categoria: categoriaAutomatica(descricao),
+              // Regra de rendimento vale só para créditos; débito com "JUROS" segue gasto sem categoria.
+              categoria: rendAuto ? 'Rendimento' : null,
               semana: semanaDoDia(dd),
               valor: Math.abs(amount),
               descricao,
@@ -266,12 +267,22 @@ export async function sincronizarContas(contas: ContaRow[]): Promise<SyncResult[
 
         base.ignorados = txs.length - novos.length;
         if (novos.length) {
-          const { error } = await supabaseAdmin
-            .from('lancamentos')
-            .insert(novos.map(({ _data, ...rest }) => rest) as any);
-          if (error) throw new Error(error.message);
-          base.importados = novos.length;
-          base.transacoes = novos.map((n) => ({
+          const linhas = novos.map(({ _data, ...rest }) => rest);
+          let inseridos = novos;
+          const { error } = await supabaseAdmin.from('lancamentos').insert(linhas as any);
+          if (error) {
+            if (error.code !== '23505') throw new Error(error.message);
+            // Outra sincronização inseriu parte do lote ao mesmo tempo: insere um a um, ignorando duplicatas.
+            inseridos = [];
+            for (let i = 0; i < linhas.length; i++) {
+              const { error: e1 } = await supabaseAdmin.from('lancamentos').insert(linhas[i] as any);
+              if (!e1) inseridos.push(novos[i]);
+              else if (e1.code !== '23505') throw new Error(e1.message);
+            }
+            base.ignorados += novos.length - inseridos.length;
+          }
+          base.importados = inseridos.length;
+          base.transacoes = inseridos.map((n) => ({
             descricao: n.descricao,
             valor: n.valor,
             tipo: n.tipo as 'gasto' | 'receita',

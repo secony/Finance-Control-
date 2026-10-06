@@ -1,9 +1,14 @@
 export const MESES_IDS = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'] as const;
 export type MesId = typeof MESES_IDS[number];
 export const MESES_NOMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-export const CATS = ['Alimentação','Transporte','Lazer','Saúde','Educação','Moradia','Roupas','Outros','Rendimento'];
-export const CAT_COLORS = ['#F97316','#3B82F6','#EC4899','#22C55E','#A855F7','#F59E0B','#14B8A6','#6B7280','#10B981'];
-export const CAT_ICONS = ['🍽️','🚌','🎮','❤️','📚','🏠','👕','📦','💰'];
+/** Categorias de GASTO. Rendimento não é categoria de gasto (é tipo de entrada). */
+export const CATS = ['Alimentação','Transporte','Lazer','Saúde','Educação','Moradia','Roupas','Outros'];
+/** Rótulo para gastos sem categoria — linha própria nas visões (não entra em "Outros"). */
+export const SEM_CAT = 'Sem categoria';
+/** Categorias exibidas em tabelas/barras: CATS + "Sem categoria" (mesmo índice das cores/ícones). */
+export const CATS_VIEW = [...CATS, SEM_CAT];
+export const CAT_COLORS = ['#F97316','#3B82F6','#EC4899','#22C55E','#A855F7','#F59E0B','#14B8A6','#6B7280','#9CA3AF'];
+export const CAT_ICONS = ['🍽️','🚌','🎮','❤️','📚','🏠','👕','📦','❔'];
 export const META_PADRAO = 500;
 
 export type Tipo = 'gasto' | 'receita' | 'rendimento';
