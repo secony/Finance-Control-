@@ -156,7 +156,12 @@ function FinancePage() {
 
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <div className="mx-auto w-full max-w-7xl">
-            {f.loading ? (
+            {f.loadError ? (
+              <div className="flex flex-col items-center gap-4 py-20 text-center">
+                <p className="text-sm text-muted-foreground">Não foi possível carregar seus dados. Verifique sua conexão.</p>
+                <Button variant="outline" onClick={() => { f.reload(); }}>Tentar de novo</Button>
+              </div>
+            ) : f.loading ? (
               <p className="animate-pulse py-20 text-center text-sm text-muted-foreground">Carregando dados…</p>
             ) : view === 'inicio' ? (
               <DashboardView
