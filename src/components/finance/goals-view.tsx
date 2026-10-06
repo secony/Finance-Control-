@@ -11,7 +11,7 @@ import { ProgressBar } from './progress-bar';
 import { EmptyState } from './empty-state';
 import { Reveal } from '@/components/ui/reveal';
 import { MESES_IDS, type AjusteSaldo, type AnoData, type MesId, type MetaNomeada } from '@/lib/finance/constants';
-import { calcularPrevisoes, calcularProgressoMeta, computeMes, computeSaldos, fmtVal, formatMesAno } from '@/lib/finance/logic';
+import { calcularPrevisoes, calcularProgressoMeta, computeMes, computeSaldos, fmtVal, formatMesAno, saldoReferencia } from '@/lib/finance/logic';
 import { deleteGoal } from '@/lib/finance/data';
 import { cn } from '@/lib/utils';
 
@@ -34,7 +34,7 @@ export function GoalsView({ ano, data, saldoInicial, ajustes, metasNomeadas, onN
   }) as MesId | undefined;
   const { mediaEconomia } = calcularPrevisoes(data, saldoInicial, ultimoComDados ?? MESES_IDS[0], ajustes);
   const saldos = computeSaldos(data, saldoInicial, ajustes);
-  const saldoAtual = saldos[MESES_IDS[new Date().getMonth()]];
+  const saldoAtual = saldoReferencia(saldos, saldoInicial, ano).valor;
 
   async function confirmDelete() {
     if (!toDelete) return;

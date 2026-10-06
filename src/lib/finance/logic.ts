@@ -1,4 +1,4 @@
-import { CATS, MESES_IDS, META_PADRAO, type AjusteSaldo, type AnoData, type MesId } from './constants';
+import { CATS, CATS_VIEW, SEM_CAT, MESES_IDS, META_PADRAO, type AjusteSaldo, type AnoData, type MesId } from './constants';
 
 export const fmt = (v: number) => v === 0 ? '—' : 'R$' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const fmtVal = (v: number) => 'R$' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -24,11 +24,11 @@ export function computeMes(data: AnoData, mesId: MesId): ComputedMes {
   const totalEntradas = totalReceita + totalRend;
   const economiaReal = totalEntradas - totalGastos;
   const catWeeks: Record<string, number[]> = {};
-  CATS.forEach((c) => { catWeeks[c] = [0, 0, 0, 0]; });
+  CATS_VIEW.forEach((c) => { catWeeks[c] = [0, 0, 0, 0]; });
   d.gastos.forEach((g) => {
     const sem = Math.max(0, Math.min(3, (g.semana || 1) - 1));
-    const cat = g.categoria || 'Outros';
-    if (catWeeks[cat]) catWeeks[cat][sem] += g.valor;
+    const cat = !g.categoria ? SEM_CAT : catWeeks[g.categoria] ? g.categoria : 'Outros';
+    catWeeks[cat][sem] += g.valor;
   });
   return { totalGastos, totalReceita, totalRend, totalEntradas, economiaReal, catWeeks };
 }
@@ -80,7 +80,9 @@ export function calcularScore(data: AnoData, metas: Record<string, number>, sald
   let maiorPctCategoria = 0;
   if (c.totalGastos > 0) {
     CATS.forEach((cat) => {
-      const totalCat = c.catWeeks[cat].reduce((a, b) => a + b, 0);
+      // Mantém a regra original do score: sem categoria conta junto com Outros.
+      const totalCat = c.catWeeks[cat].reduce((a, b) => a + b, 0)
+        + (cat === 'Outros' ? c.catWeeks[SEM_CAT].reduce((a, b) => a + b, 0) : 0);
       const p = totalCat / c.totalGastos;
       if (p > maiorPctCategoria) maiorPctCategoria = p;
     });
@@ -162,4 +164,15 @@ export function formatMesAno(ym: string | null) {
   const [y, m] = ym.split('-');
   const idx = parseInt(m, 10) - 1;
   return `${['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][idx] || m} de ${y}`;
+}
+
+/** Saldo "de referência" conforme o ano exibido (corrente, passado ou futuro). */
+export function saldoReferencia(saldos: Record<MesId, number>, saldoInicial: number, ano: number) {
+  const now = new Date(); const anoAtual = now.getFullYear();
+  if (ano === anoAtual) {
+    const mesId = MESES_IDS[now.getMonth()];
+    return { valor: saldos[mesId], rotulo: 'Saldo disponível', corrente: true, mesIdx: now.getMonth() };
+  }
+  if (ano < anoAtual) return { valor: saldos.dez, rotulo: `Saldo em dez/${ano}`, corrente: false, mesIdx: 11 };
+  return { valor: saldoInicial, rotulo: `Saldo inicial de ${ano}`, corrente: false, mesIdx: 0 };
 }

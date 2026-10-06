@@ -4,7 +4,7 @@ import {
   MESES_IDS, MESES_NOMES, type AjusteSaldo, type AnoData, type Lancamento, type MetaCategoria,
   type MetaNomeada, type MesId, type Recorrente, dataCurtaLanc, ordenarPorData,
 } from '@/lib/finance/constants';
-import { computeMes, computeSaldos, fmtVal, pct } from '@/lib/finance/logic';
+import { computeMes, computeSaldos, fmtVal, getMeta, pct, saldoReferencia } from '@/lib/finance/logic';
 import { catColor } from '@/lib/finance/theme';
 import { Reveal } from '@/components/ui/reveal';
 import { RecorrentesAviso } from './recorrentes-aviso';
@@ -41,16 +41,17 @@ export function DashboardView({
   onNovoLancamento, onVerMes, onConferirSaldo, onChanged,
 }: Props) {
   const now = new Date();
-  const mesIdx = now.getMonth();
+  const saldos = computeSaldos(data, saldoInicial, ajustes);
+  const ref = saldoReferencia(saldos, saldoInicial, ano);
+  const mesIdx = ref.mesIdx;
   const mesId = MESES_IDS[mesIdx];
   const mesNome = MESES_NOMES[mesIdx];
   const c = computeMes(data, mesId);
-  const saldos = computeSaldos(data, saldoInicial, ajustes);
-  const saldoAtual = saldos[mesId];
+  const saldoAtual = ref.valor;
   const saldoAnterior = mesIdx > 0 ? saldos[MESES_IDS[mesIdx - 1]] : saldoInicial;
   const deltaSaldo = saldoAtual - saldoAnterior;
-  const meta = metas[mesId];
-  const temMeta = meta != null && meta > 0;
+  const meta = getMeta(metas, mesId);
+  const bateuMeta = c.economiaReal >= meta;
   const diasNoMes = new Date(ano, mesIdx + 1, 0).getDate();
   const diasRestantes = Math.max(0, diasNoMes - now.getDate());
   const d = data[mesId];
@@ -58,7 +59,7 @@ export function DashboardView({
 
   const categorias = Object.entries(
     d.gastos.reduce<Record<string, number>>((acc, gasto) => {
-      const categoria = gasto.categoria || 'Outros';
+      const categoria = gasto.categoria || 'Sem categoria';
       acc[categoria] = (acc[categoria] || 0) + gasto.valor;
       return acc;
     }, {}),
@@ -87,7 +88,7 @@ export function DashboardView({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="font-display text-sm font-medium text-muted-foreground">{mesNome} de {ano}</p>
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={onConferirSaldo}>
+              <Button variant="ghost" size="sm" onClick={onConferirSaldo} disabled={!ref.corrente}>
                 <Scale className="size-4" /> Conferir saldo
               </Button>
               <Button className="hidden lg:inline-flex" size="sm" onClick={onNovoLancamento}>
@@ -98,7 +99,7 @@ export function DashboardView({
 
           <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(17rem,0.55fr)] lg:items-end">
             <div>
-              <p className="text-sm text-muted-foreground">Saldo disponível</p>
+              <p className="text-sm text-muted-foreground">{ref.rotulo}</p>
               <h1 className="num mt-2 text-4xl font-bold leading-none sm:text-5xl lg:text-[3.25rem]">
                 {fmtVal(saldoAtual)}
               </h1>
@@ -135,30 +136,24 @@ export function DashboardView({
       {!vazio ? (
         <Reveal>
           <section className="grid gap-10 lg:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1.3fr)]">
+            {ref.corrente ? (
             <div className="border-t border-border pt-5">
               <h2 className="font-display text-xl font-semibold">Ritmo do mês</h2>
-              {temMeta ? (
-                <>
-                  <p className="num mt-5 text-3xl font-semibold">{pct(c.totalGastos, meta)}%</p>
-                  <p className="mt-1 text-sm text-muted-foreground">da meta de gastos de {fmtVal(meta)}</p>
-                  <div className="mt-5 h-1.5 w-full overflow-hidden rounded-sm bg-muted">
-                    <div
-                      className={cn('h-full rounded-sm', c.totalGastos > meta ? 'bg-destructive' : 'bg-success')}
-                      style={{ width: `${Math.min(100, pct(c.totalGastos, meta))}%` }}
-                    />
-                  </div>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                    {c.totalGastos > meta
-                      ? `A meta foi ultrapassada em ${fmtVal(c.totalGastos - meta)}.`
-                      : `${fmtVal(meta - c.totalGastos)} disponíveis, com ${diasRestantes} ${diasRestantes === 1 ? 'dia' : 'dias'} restantes.`}
-                  </p>
-                </>
-              ) : (
-                <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-                  Você gastou {fmtVal(c.totalGastos)} até agora. Defina uma meta mensal para acompanhar o ritmo.
-                </p>
-              )}
+              <p className="num mt-5 text-3xl font-semibold">{pct(Math.max(0, c.economiaReal), meta)}%</p>
+              <p className="mt-1 text-sm text-muted-foreground">da meta de economia de {fmtVal(meta)}</p>
+              <div className="mt-5 h-1.5 w-full overflow-hidden rounded-sm bg-muted">
+                <div
+                  className={cn('h-full rounded-sm', bateuMeta ? 'bg-success' : 'bg-warning')}
+                  style={{ width: `${Math.min(100, Math.max(0, pct(c.economiaReal, meta)))}%` }}
+                />
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {bateuMeta
+                  ? `Você superou a meta em ${fmtVal(c.economiaReal - meta)}.`
+                  : `Faltam ${fmtVal(Math.max(0, meta - c.economiaReal))} para bater a meta, com ${diasRestantes} ${diasRestantes === 1 ? 'dia' : 'dias'} restantes.`}
+              </p>
             </div>
+            ) : <div />}
 
             <div className="border-t border-border pt-5">
               <div className="flex items-center justify-between gap-4">

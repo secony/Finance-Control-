@@ -19,7 +19,7 @@ import { ProgressBar } from './progress-bar';
 import { EmptyState } from './empty-state';
 import type { LancamentoEditing } from './lancamento-modal';
 import {
-  CATS, MESES_IDS, MESES_NOMES, type AjusteSaldo, type AnoData, type Lancamento, type MesId,
+  CATS_VIEW, SEM_CAT, MESES_IDS, MESES_NOMES, type AjusteSaldo, type AnoData, type Lancamento, type MesId,
   type MetaCategoria, type MetaNomeada, type Recorrente, dataCurtaLanc, ordenarPorData,
 } from '@/lib/finance/constants';
 import {
@@ -71,7 +71,7 @@ export function MonthView({
   useEffect(() => { setFiltro('todos'); }, [mesId, ano]);
   const search = useSearch({ from: '/' });
   const navigate = useNavigate({ from: '/' });
-  const catAtiva = CATS.find((cat) => slugCat(cat) === search.categoria) ?? null;
+  const catAtiva = CATS_VIEW.find((cat) => slugCat(cat) === search.categoria) ?? null;
   const setCategoria = (cat: string | null) =>
     navigate({ search: (p) => ({ ...p, categoria: cat ? slugCat(cat) : undefined }), replace: true, resetScroll: false });
   const listaRef = useRef<HTMLElement>(null);
@@ -109,14 +109,16 @@ export function MonthView({
     ...d.receitas.map((item) => ({ item, tipo: 'receitas' as const })),
     ...d.rendimentos.map((item) => ({ item, tipo: 'rendimentos' as const })),
   ]);
-  const chips = CATS.map((cat, i) => ({
-    cat, i, count: lancamentos.filter((l) => l.item.categoria === cat).length,
+  const casaCategoria = (l: { item: Lancamento; tipo: string }, cat: string) =>
+    cat === SEM_CAT ? l.tipo === 'gastos' && !l.item.categoria : l.item.categoria === cat;
+  const chips = CATS_VIEW.map((cat, i) => ({
+    cat, i, count: lancamentos.filter((l) => casaCategoria(l, cat)).length,
   })).filter((x) => x.count > 0);
-  const daCategoria = catAtiva ? lancamentos.filter((l) => l.item.categoria === catAtiva) : lancamentos;
+  const daCategoria = catAtiva ? lancamentos.filter((l) => casaCategoria(l, catAtiva)) : lancamentos;
   const totalSaidas = daCategoria.filter((l) => l.tipo === 'gastos').length;
   const totalEntradas = daCategoria.length - totalSaidas;
   const totalTodos = daCategoria.length;
-  const categorias = CATS.map((cat, i) => ({
+  const categorias = CATS_VIEW.map((cat, i) => ({
     cat,
     color: CAT_VARS[i],
     total: c.catWeeks[cat].reduce((a, b) => a + b, 0),
@@ -315,8 +317,9 @@ export function MonthView({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {CATS.map((cat, i) => {
+            {CATS_VIEW.map((cat, i) => {
               const weeks = c.catWeeks[cat];
+              if (cat === SEM_CAT && weeks.every((v) => v === 0)) return null;
               const total = weeks.reduce((a, b) => a + b, 0);
               const Icon = CAT_LUCIDE[i];
               const limite = metasCategorias.find((m) => m.mes === mesId && m.categoria === cat)?.valorLimite;
@@ -326,9 +329,12 @@ export function MonthView({
               return (
                 <TableRow key={cat}
                   onClick={() => clicarCategoriaTabela(cat)}
-                  aria-selected={catAtiva === cat}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clicarCategoriaTabela(cat); } }}
+                  tabIndex={0}
+                  role="button"
+                  aria-pressed={catAtiva === cat}
                   title={catAtiva === cat ? 'Remover filtro' : `Filtrar lançamentos por ${cat}`}
-                  className={cn('cursor-pointer', catAtiva === cat && 'bg-primary/10 shadow-[inset_2px_0_0_var(--primary)] hover:bg-primary/15')}>
+                  className={cn('cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring', catAtiva === cat && 'bg-primary/10 shadow-[inset_2px_0_0_var(--primary)] hover:bg-primary/15')}>
                   <TableCell>
                     <span className="flex items-center gap-2 whitespace-nowrap">
                       <Icon className="size-3.5 shrink-0" style={{ color: CAT_VARS[i] }} />
@@ -371,7 +377,7 @@ export function MonthView({
               <TableCell className="font-semibold">Total</TableCell>
               {[0, 1, 2, 3].map((w) => (
                 <TableCell key={w} className="num text-right text-xs font-semibold">
-                  {fmt(CATS.reduce((a, cat) => a + c.catWeeks[cat][w], 0))}
+                  {fmt(CATS_VIEW.reduce((a, cat) => a + c.catWeeks[cat][w], 0))}
                 </TableCell>
               ))}
               <TableCell className="num text-right text-xs font-bold text-destructive">{fmt(c.totalGastos)}</TableCell>
@@ -432,6 +438,14 @@ export function MonthView({
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
+        {filtro !== 'saidas' && !catAtiva ? (
+          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
+            <span className="text-muted-foreground">Entradas do mês:</span>
+            <span>Receitas <span className="num font-semibold text-success">{fmtVal(c.totalReceita)}</span></span>
+            <span>Rendimentos <span className="num font-semibold text-success">{fmtVal(c.totalRend)}</span></span>
+            <span>Total <span className="num font-semibold text-success">{fmtVal(c.totalEntradas)}</span></span>
+          </div>
+        ) : null}
         {lancamentosFiltrados.length === 0 && catAtiva ? (
           <div className="flex flex-col items-start gap-3 border-y border-border py-8">
             <p className="text-sm text-muted-foreground">Nenhum lançamento nesta categoria{filtro !== 'todos' ? ' com este filtro' : ''}.</p>
@@ -458,6 +472,9 @@ export function MonthView({
                       <span className="truncate">
                         {item.descricao || (isGasto ? item.categoria : tipo === 'receitas' ? 'Receita' : 'Rendimento')}
                       </span>
+                      {tipo === 'rendimentos' ? (
+                        <span className="shrink-0 rounded-sm border border-success/40 px-1.5 py-px text-[10px] font-medium text-success">Rendimento</span>
+                      ) : null}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {isGasto
