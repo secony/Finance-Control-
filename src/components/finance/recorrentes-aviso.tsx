@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,12 +17,15 @@ interface Props {
 
 export function RecorrentesAviso({ uid, ano, mesId, data, recorrentes, onChanged }: Props) {
   const [busy, setBusy] = useState(false);
+  const rodando = useRef(false);
   const pendentes = recorrentesPendentes(recorrentes, data, mesId);
   if (pendentes.length === 0) return null;
 
   const total = pendentes.reduce((a, r) => a + (r.tipo === 'gasto' ? r.valor : 0), 0);
 
   async function lancarTodos() {
+    if (rodando.current) return;
+    rodando.current = true;
     setBusy(true);
     try {
       await lancarRecorrentes(uid, ano, mesId, pendentes);
@@ -32,6 +35,7 @@ export function RecorrentesAviso({ uid, ano, mesId, data, recorrentes, onChanged
       toast.error('Erro ao lançar: ' + (e as Error).message);
     } finally {
       setBusy(false);
+      rodando.current = false;
     }
   }
 

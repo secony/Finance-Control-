@@ -12,7 +12,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { CATS, MESES_IDS, MESES_NOMES, type MesId, type Tipo, type Lancamento } from '@/lib/finance/constants';
+import { CATS, MESES_IDS, MESES_NOMES, dataPadrao, limitesDoMes, mesDeData, type MesId, type Tipo, type Lancamento } from '@/lib/finance/constants';
 import { insertLancamento, insertRecorrente, updateLancamento } from '@/lib/finance/data';
 
 
@@ -39,7 +39,7 @@ const tipoFromPlural = { gastos: 'gasto', receitas: 'receita', rendimentos: 'ren
 export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, onSaved }: Props) {
   const [tab, setTab] = useState<Tipo>('gasto');
   const [categoria, setCategoria] = useState(CATS[0]);
-  const [semana, setSemana] = useState('1');
+  const [data, setData] = useState('');
   const [valor, setValor] = useState('');
   const [descricao, setDescricao] = useState('');
   const [busy, setBusy] = useState(false);
@@ -51,34 +51,38 @@ export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, 
       const { item, tipo } = editing;
       setTab(tipoFromPlural[tipo]);
       setCategoria(item.categoria ?? SEM_CATEGORIA);
-      setSemana(String(item.semana || 1));
+      setData(item.data);
       setValor(String(item.valor ?? ''));
       setDescricao(item.descricao || '');
       setRepetir(false);
     } else {
       setTab('gasto');
       setCategoria(CATS[0]);
-      setSemana('1');
+      setData(mesId ? dataPadrao(ano, mesId) : '');
       setValor('');
       setDescricao('');
       setRepetir(false);
     }
-  }, [open, editing]);
+  }, [open, editing, ano, mesId]);
 
   const mes = editing?.mesId ?? mesId;
+  const lim = mes ? limitesDoMes(editing?.item.ano ?? ano, mes) : null;
+  const semanaCalc = data ? mesDeData(data).semana : null;
   const subtitulo = mes ? `${MESES_NOMES[MESES_IDS.indexOf(mes)]} ${ano}` : '';
 
   async function salvar() {
     const v = parseFloat(valor.replace(',', '.'));
     if (!v || v <= 0) { toast.error('Valor inválido.'); return; }
+    if (!data || !lim || data < lim.min || data > lim.max) { toast.error('Escolha uma data dentro do mês.'); return; }
+    const semana = mesDeData(data).semana;
     setBusy(true);
     try {
       const payload =
         tab === 'gasto'
-          ? { valor: v, categoria: categoria === SEM_CATEGORIA ? null : categoria, semana: parseInt(semana, 10), descricao: descricao || '' }
+          ? { valor: v, categoria: categoria === SEM_CATEGORIA ? null : categoria, semana, descricao: descricao || '', data }
           : tab === 'receita'
-            ? { valor: v, categoria: null, semana: parseInt(semana, 10), descricao: descricao || 'Receita' }
-            : { valor: v, categoria: null, semana: null, descricao: descricao || 'Rendimento' };
+            ? { valor: v, categoria: null, semana, descricao: descricao || 'Receita', data }
+            : { valor: v, categoria: null, semana, descricao: descricao || 'Rendimento', data };
 
       if (editing) {
         await updateLancamento(editing.item.id, payload);
@@ -120,7 +124,7 @@ export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, 
 
         <div className="flex flex-col gap-4 border-t border-border pt-4">
           {tab === 'gasto' ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4">
               <div className="flex min-w-0 flex-col gap-1.5">
                 <Label>Categoria</Label>
                 <Select value={categoria} onValueChange={setCategoria}>
@@ -131,29 +135,15 @@ export function LancamentoModal({ open, onOpenChange, uid, ano, mesId, editing, 
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <Label>Semana</Label>
-                <Select value={semana} onValueChange={setSemana}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {[1, 2, 3, 4].map((w) => <SelectItem key={w} value={String(w)}>Semana {w}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
             </div>
           ) : null}
 
-          {tab === 'receita' ? (
-            <div className="flex flex-col gap-1.5">
-              <Label>Semana</Label>
-              <Select value={semana} onValueChange={setSemana}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {[1, 2, 3, 4].map((w) => <SelectItem key={w} value={String(w)}>Semana {w}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="fData">Data</Label>
+            <Input id="fData" type="date" value={data} min={lim?.min} max={lim?.max}
+              onChange={(e) => setData(e.target.value)} />
+            <p className="text-xs text-muted-foreground">{semanaCalc ? `Semana ${semanaCalc}` : '—'}</p>
+          </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="fValor">Valor (R$)</Label>

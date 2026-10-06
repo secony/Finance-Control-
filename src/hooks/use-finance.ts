@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  emptyAno, type AjusteSaldo, type AnoData, type MesId, type MetaCategoria,
+  emptyAno, type AjusteSaldo, type AnoData, type MetaCategoria,
   type MetaNomeada, type Recorrente,
 } from '@/lib/finance/constants';
-import { computeSaldos } from '@/lib/finance/logic';
+import { toast } from 'sonner';
 import { fetchAno, subscribeRealtime } from '@/lib/finance/data';
 
 export interface FinanceState {
@@ -22,6 +22,7 @@ export interface FinanceState {
   ajustes: AjusteSaldo[];
   saldoInicial: number;
   loading: boolean;
+  loadError: boolean;
   reload: () => Promise<void>;
 }
 
@@ -37,7 +38,9 @@ export function useFinance(): FinanceState {
   const [recorrentes, setRecorrentes] = useState<Recorrente[]>([]);
   const [ajustes, setAjustes] = useState<AjusteSaldo[]>([]);
   const [loading, setLoading] = useState(true);
-  const saldoAnoRef = useRef<Record<number, number>>({});
+  const [loadError, setLoadError] = useState(false);
+  const carregouRef = useRef(false);
+  const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [saldoInicial, setSaldoInicial] = useState(0);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Token de sequência: descarta respostas de reloads antigos que chegam atrasadas.
@@ -66,10 +69,26 @@ export function useFinance(): FinanceState {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (tentativa = 0): Promise<void> => {
     if (!uid) return;
     const token = ++reqRef.current;
-    const res = await fetchAno(uid, ano);
+    let res: Awaited<ReturnType<typeof fetchAno>>;
+    try {
+      res = await fetchAno(uid, ano);
+    } catch {
+      if (token !== reqRef.current) return;
+      if (tentativa === 0) {
+        toast.error('Não foi possível carregar seus dados. Tentando novamente…');
+        if (retryRef.current) clearTimeout(retryRef.current);
+        retryRef.current = setTimeout(() => { reload(1); }, 3000);
+      } else if (!carregouRef.current) {
+        setLoadError(true);
+        setLoading(false);
+      } else {
+        toast.error('Não foi possível atualizar seus dados.');
+      }
+      return;
+    }
     // Uma resposta mais nova já chegou — descarta esta.
     if (token !== reqRef.current) return;
     setData(res.data);
@@ -78,19 +97,17 @@ export function useFinance(): FinanceState {
     setMetasCategorias(res.metasCategorias);
     setRecorrentes(res.recorrentes);
     setAjustes(res.ajustes);
-    const inicial = res.saldoInicial > 0 || saldoAnoRef.current[ano] === undefined
-      ? res.saldoInicial
-      : saldoAnoRef.current[ano];
-    saldoAnoRef.current[ano] = inicial;
-    const s = computeSaldos(res.data, inicial, res.ajustes);
-    if (saldoAnoRef.current[ano + 1] === undefined) saldoAnoRef.current[ano + 1] = s['dez' as MesId];
-    setSaldoInicial(inicial);
+    setSaldoInicial(res.saldoInicial);
+    carregouRef.current = true;
+    setLoadError(false);
     setLoading(false);
   }, [uid, ano]);
 
   useEffect(() => {
     if (!uid) { setLoading(false); return; }
     setLoading(true);
+    setLoadError(false);
+    carregouRef.current = false;
     reload();
     const unsub = subscribeRealtime(uid, () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -99,6 +116,7 @@ export function useFinance(): FinanceState {
     return () => {
       unsub();
       if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (retryRef.current) clearTimeout(retryRef.current);
     };
   }, [uid, ano, reload]);
 
@@ -112,6 +130,6 @@ export function useFinance(): FinanceState {
 
   return {
     authReady, uid, email, ano, setAno, data, metas, setMetas,
-    metasNomeadas, metasCategorias, recorrentes, ajustes, saldoInicial, loading, reload,
+    metasNomeadas, metasCategorias, recorrentes, ajustes, saldoInicial, loading, loadError, reload: () => reload(),
   };
 }
