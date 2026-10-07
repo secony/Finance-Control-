@@ -8,6 +8,13 @@
       "when": 1791145191229,
       "tag": "0000_lancamentos_data_real",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791376908168,
+      "tag": "0001_seguranca_cron_e_ia",
+      "breakpoints": true
     }
   ]
 }

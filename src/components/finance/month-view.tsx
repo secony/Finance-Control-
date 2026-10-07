@@ -109,6 +109,12 @@ export function MonthView({
     ...d.receitas.map((item) => ({ item, tipo: 'receitas' as const })),
     ...d.rendimentos.map((item) => ({ item, tipo: 'rendimentos' as const })),
   ]);
+  const rendRecentes = ordenarPorData(d.rendimentos.map((item) => ({ item }))).slice(0, 3).map((x) => x.item);
+  function verTodosRendimentos() {
+    setFiltro('entradas');
+    if (catAtiva) setCategoria(null);
+    requestAnimationFrame(() => listaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
   const casaCategoria = (l: { item: Lancamento; tipo: string }, cat: string) =>
     cat === SEM_CAT ? l.tipo === 'gastos' && !l.item.categoria : l.item.categoria === cat;
   const chips = CATS_VIEW.map((cat, i) => ({
@@ -174,11 +180,40 @@ export function MonthView({
             </div>
           </div>
 
+          <section aria-label="Rendimentos do mês" className="mt-8 border-l-2 border-success pl-4">
+            <p className="text-sm text-muted-foreground">Rendimentos do mês</p>
+            <p className="num mt-1 text-2xl font-bold text-success sm:text-3xl">+{fmtVal(c.totalRend)}</p>
+            {d.rendimentos.length > 0 ? (
+              <>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {d.rendimentos.length} {d.rendimentos.length === 1 ? 'lançamento' : 'lançamentos'}
+                  {saldoAnterior > 0 ? ` · ${((c.totalRend / saldoAnterior) * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}% sobre o saldo anterior` : ''}
+                </p>
+                <ul className="mt-3 divide-y divide-border">
+                  {rendRecentes.map((r) => (
+                    <li key={r.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 py-2 text-sm">
+                      <span className="num text-xs text-muted-foreground">{dataCurtaLanc(r.data)}</span>
+                      <span className="truncate">{r.descricao || 'Rendimento'}</span>
+                      <span className="num font-semibold text-success">+{fmtVal(r.valor)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {d.rendimentos.length > 3 ? (
+                  <Button variant="ghost" size="sm" className="mt-1 -ml-3" onClick={verTodosRendimentos}>
+                    Ver todos ({d.rendimentos.length})
+                  </Button>
+                ) : null}
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">Nenhum rendimento neste mês ainda.</p>
+            )}
+          </section>
+
           <div className="mt-8 grid grid-cols-3 border-y border-border py-4">
             <div className="min-w-0 pr-3 sm:pr-6">
               <p className="text-xs text-muted-foreground">Entradas</p>
               <p className="num mt-1 truncate text-base font-semibold text-success sm:text-xl">{fmtVal(c.totalEntradas)}</p>
-              <p className="mt-1 hidden text-xs text-muted-foreground sm:block">Receitas {fmtVal(c.totalReceita)} · Rendimentos {fmtVal(c.totalRend)}</p>
+              <p className="mt-1 truncate text-xs text-muted-foreground">Receitas {fmtVal(c.totalReceita)}</p>
             </div>
             <div className="min-w-0 border-x border-border px-3 sm:px-6">
               <p className="text-xs text-muted-foreground">Saídas</p>
@@ -438,14 +473,6 @@ export function MonthView({
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
-        {filtro !== 'saidas' && !catAtiva ? (
-          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
-            <span className="text-muted-foreground">Entradas do mês:</span>
-            <span>Receitas <span className="num font-semibold text-success">{fmtVal(c.totalReceita)}</span></span>
-            <span>Rendimentos <span className="num font-semibold text-success">{fmtVal(c.totalRend)}</span></span>
-            <span>Total <span className="num font-semibold text-success">{fmtVal(c.totalEntradas)}</span></span>
-          </div>
-        ) : null}
         {lancamentosFiltrados.length === 0 && catAtiva ? (
           <div className="flex flex-col items-start gap-3 border-y border-border py-8">
             <p className="text-sm text-muted-foreground">Nenhum lançamento nesta categoria{filtro !== 'todos' ? ' com este filtro' : ''}.</p>
