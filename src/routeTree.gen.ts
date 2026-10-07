@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ApiPublicHooksPluggySyncRouteImport } from './routes/api/public/hooks/pluggy-sync'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHooksPluggySyncRoute =
@@ -26,27 +32,31 @@ const ApiPublicHooksPluggySyncRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/api/public/hooks/pluggy-sync': typeof ApiPublicHooksPluggySyncRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/api/public/hooks/pluggy-sync': typeof ApiPublicHooksPluggySyncRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/api/public/hooks/pluggy-sync': typeof ApiPublicHooksPluggySyncRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/public/hooks/pluggy-sync'
+  fullPaths: '/' | '/reset-password' | '/api/public/hooks/pluggy-sync'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/public/hooks/pluggy-sync'
-  id: '__root__' | '/' | '/api/public/hooks/pluggy-sync'
+  to: '/' | '/reset-password' | '/api/public/hooks/pluggy-sync'
+  id: '__root__' | '/' | '/reset-password' | '/api/public/hooks/pluggy-sync'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicHooksPluggySyncRoute: typeof ApiPublicHooksPluggySyncRoute
 }
 
@@ -57,6 +67,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/pluggy-sync': {
@@ -71,6 +88,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicHooksPluggySyncRoute: ApiPublicHooksPluggySyncRoute,
 }
 export const routeTree = rootRouteImport
