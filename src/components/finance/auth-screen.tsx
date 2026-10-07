@@ -5,27 +5,34 @@ import { translateAuthError } from '@/lib/finance/data';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BrandMark } from './brand-mark';
 
 export function AuthScreen() {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'reset'>('login');
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function submit() {
-    if (!email.trim() || !pass) { setError('Preencha e-mail e senha.'); return; }
-    setBusy(true); setError('');
+    setError(''); setInfo('');
+    if (!email.trim() || (mode === 'login' && !pass)) {
+      setError(mode === 'login' ? 'Preencha e-mail e senha.' : 'Informe seu e-mail.');
+      return;
+    }
+    setBusy(true);
     try {
-      const res = mode === 'login'
-        ? await supabase.auth.signInWithPassword({ email: email.trim(), password: pass })
-        : await supabase.auth.signUp({
-            email: email.trim(), password: pass,
-            options: { emailRedirectTo: window.location.origin },
-          });
-      if (res.error) throw res.error;
+      if (mode === 'login') {
+        const res = await supabase.auth.signInWithPassword({ email: email.trim(), password: pass });
+        if (res.error) throw res.error;
+      } else {
+        const res = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (res.error) throw res.error;
+        setInfo('Se o e-mail estiver cadastrado, você receberá um link para criar uma nova senha.');
+      }
     } catch (e) {
       const err = e as { message?: string; code?: string };
       setError(translateAuthError(err?.message || String(e), err?.code));
@@ -41,44 +48,40 @@ export function AuthScreen() {
           <BrandMark className="mb-6 size-11" />
           <p className="mb-2 text-sm text-muted-foreground">Seu livro-caixa pessoal</p>
           <h1 className="font-display text-3xl font-semibold">Controle Financeiro</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Acesse sua conta para continuar.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {mode === 'login' ? 'Acesse sua conta para continuar.' : 'Enviaremos um link para você criar uma nova senha.'}
+          </p>
         </div>
 
-        <Tabs value={mode} onValueChange={(v) => { setMode(v as 'login' | 'register'); setError(''); }} className="mt-6">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="login">Entrar</TabsTrigger>
-            <TabsTrigger value="register">Criar conta</TabsTrigger>
-          </TabsList>
-        </Tabs>
-
         {error ? (
-          <p className="animate-in fade-in mt-4 border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {error}
-          </p>
+          <p className="animate-in fade-in mt-4 border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+        ) : null}
+        {info ? (
+          <p className="animate-in fade-in mt-4 border-l-2 border-success bg-success/10 px-3 py-2 text-sm">{info}</p>
         ) : null}
 
-        <form
-          className="mt-5 flex flex-col gap-4"
-          onSubmit={(e) => { e.preventDefault(); submit(); }}
-        >
+        <form className="mt-5 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="authEmail">E-mail</Label>
-            <Input
-              id="authEmail" type="email" autoComplete="email" placeholder="seu@email.com"
-              value={email} onChange={(e) => setEmail(e.target.value)}
-            />
+            <Input id="authEmail" type="email" autoComplete="email" placeholder="seu@email.com"
+              value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="authPass">Senha</Label>
-            <Input
-              id="authPass" type="password" autoComplete="current-password" placeholder="••••••••"
-              value={pass} onChange={(e) => setPass(e.target.value)}
-            />
-          </div>
+          {mode === 'login' ? (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="authPass">Senha</Label>
+              <Input id="authPass" type="password" autoComplete="current-password" placeholder="••••••••"
+                value={pass} onChange={(e) => setPass(e.target.value)} />
+            </div>
+          ) : null}
           <Button type="submit" className="mt-1 w-full" disabled={busy}>
             {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-            {busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Criar conta'}
+            {busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Enviar link'}
           </Button>
+          <button type="button"
+            className="self-start text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            onClick={() => { setMode(mode === 'login' ? 'reset' : 'login'); setError(''); setInfo(''); }}>
+            {mode === 'login' ? 'Esqueci minha senha' : 'Voltar para entrar'}
+          </button>
         </form>
       </section>
     </main>
