@@ -50,6 +50,24 @@ export type Database = {
         }
         Relationships: []
       }
+      config_interna: {
+        Row: {
+          chave: string
+          created_at: string
+          valor: string
+        }
+        Insert: {
+          chave: string
+          created_at?: string
+          valor: string
+        }
+        Update: {
+          chave?: string
+          created_at?: string
+          valor?: string
+        }
+        Relationships: []
+      }
       contas_bancarias: {
         Row: {
           created_at: string
@@ -289,6 +307,24 @@ export type Database = {
           created_at?: string
           user_id?: string
           valor_inicial?: number
+        }
+        Relationships: []
+      }
+      uso_ia: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string
         }
         Relationships: []
       }
