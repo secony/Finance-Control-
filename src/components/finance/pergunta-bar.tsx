@@ -75,7 +75,9 @@ export function PerguntaBar({ data, metasNomeadas, metasCategorias, recorrentes 
     setOpen(true);
     try {
       const viaIA = await perguntarIA({ data: { texto: pergunta } });
-      if (viaIA) aplicar(pergunta, viaIA);
+      if (viaIA.limite) {
+        setRes({ pergunta, texto: 'Muitas perguntas seguidas, tente de novo em alguns minutos.', valor: null, negativo: false, entendeu: false });
+      } else if (viaIA.consulta) aplicar(pergunta, viaIA.consulta);
       else naoEntendi(pergunta);
     } catch {
       naoEntendi(pergunta);

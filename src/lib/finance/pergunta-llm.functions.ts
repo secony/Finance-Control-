@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { CATS, MESES_IDS } from './constants';
 import type { ConsultaFinanceira } from './query-parser';
 
@@ -53,11 +54,23 @@ Meses válidos: ${MESES_IDS.join(', ')}.
 Se a pergunta não tiver nada a ver com finanças, responda {"erro": true}.`;
 
 /** Fallback por IA quando o parser regex não reconhece a pergunta. */
+const LIMITE_HORA = 30;
+
 export const interpretarPerguntaLLM = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ texto: z.string().min(1).max(300) }).parse(input))
-  .handler(async ({ data }): Promise<ConsultaFinanceira | null> => {
+  .handler(async ({ data, context }): Promise<{ consulta: ConsultaFinanceira | null; limite?: boolean }> => {
     const apiKey = process.env['LOVABLE_API_KEY'];
-    if (!apiKey) return null;
+    if (!apiKey) return { consulta: null };
+
+    // Limite por usuário: 30 chamadas por hora (tabela sem acesso direto do cliente).
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const agora = Date.now();
+    await supabaseAdmin.from('uso_ia').delete().lt('created_at', new Date(agora - 86400000).toISOString());
+    const { count } = await supabaseAdmin.from('uso_ia').select('id', { count: 'exact', head: true })
+      .eq('user_id', context.userId).gte('created_at', new Date(agora - 3600000).toISOString());
+    if ((count ?? 0) >= LIMITE_HORA) return { consulta: null, limite: true };
+    await supabaseAdmin.from('uso_ia').insert({ user_id: context.userId });
 
     try {
       const res = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -79,22 +92,22 @@ export const interpretarPerguntaLLM = createServerFn({ method: 'POST' })
 
       if (!res.ok) {
         console.error('[interpretarPerguntaLLM] gateway', res.status, await res.text());
-        return null;
+        return { consulta: null };
       }
 
       const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
       const bruto = json.choices?.[0]?.message?.content;
-      if (!bruto) return null;
+      if (!bruto) return { consulta: null };
 
       const limpo = bruto.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
       const parsed = JSON.parse(limpo) as Record<string, unknown>;
-      if (parsed['erro']) return null;
+      if (parsed['erro']) return { consulta: null };
 
       const ok = consultaSchema.safeParse(parsed);
-      if (!ok.success) return null;
-      return ok.data as ConsultaFinanceira;
+      if (!ok.success) return { consulta: null };
+      return { consulta: ok.data as ConsultaFinanceira };
     } catch (err) {
       console.error('[interpretarPerguntaLLM]', err);
-      return null;
+      return { consulta: null };
     }
   });

@@ -117,7 +117,11 @@ export function DashboardView({
             <div className="min-w-0 pr-3 sm:pr-6">
               <p className="text-xs text-muted-foreground">Entradas</p>
               <p className="num mt-1 truncate text-base font-semibold text-success sm:text-xl">{fmtVal(c.totalEntradas)}</p>
-              <p className="mt-1 hidden text-xs text-muted-foreground sm:block">Receitas {fmtVal(c.totalReceita)} · Rendimentos {fmtVal(c.totalRend)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                <span className="hidden sm:inline">Receitas {fmtVal(c.totalReceita)} · </span>
+                Rendimentos <span className="num font-semibold text-success">+{fmtVal(c.totalRend)}</span>
+                {saldoAnterior > 0 && c.totalRend > 0 ? <span className="hidden sm:inline"> ({((c.totalRend / saldoAnterior) * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%)</span> : null}
+              </p>
             </div>
             <div className="min-w-0 border-x border-border px-3 sm:px-6">
               <p className="text-xs text-muted-foreground">Saídas</p>
