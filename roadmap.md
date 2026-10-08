@@ -10,3 +10,9 @@
 - [x] Etapa 7 — Harmonizar modais e estados de confirmação, erro e carregamento.
 - [x] Etapa 8 — Validar contraste, tipos e aparência em desktop e celular.
 - [x] Ajustes finais — detalhamento de entradas, barras discretas e score por componentes.
+
+## Layout celular — Início e Mês
+- [x] Compactar rendimentos, filtrar Ver todos e corrigir cabeçalho/faixa de entradas.
+- [x] Remover espaços vazios, tornar Reveal seguro e apresentar Meta batida.
+- [x] Compartilhar botão flutuante com ocultação por rolagem e área segura.
+- [x] Verificar tipos e preview autenticado em 390px.

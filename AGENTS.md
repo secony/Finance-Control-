@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Início and Mês share FloatingAddButton for scroll-direction visibility and safe-area positioning, so mobile behavior remains consistent.
+- Transaction-kind filtering lives in a browser-safe helper with a focused test, so rendimento-only navigation cannot include receipts or expenses.
+- Reveal content stays visible before observer callbacks; observation only enhances motion, so delayed iOS observers never hide financial content.

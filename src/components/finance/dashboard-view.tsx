@@ -11,6 +11,7 @@ import { RecorrentesAviso } from './recorrentes-aviso';
 import { PerguntaBar } from './pergunta-bar';
 import { PendentesCategoria } from './pendentes-categoria';
 import { cn } from '@/lib/utils';
+import { FloatingAddButton } from './floating-add-button';
 
 interface Props {
   uid: string;
@@ -117,10 +118,10 @@ export function DashboardView({
             <div className="min-w-0 pr-3 sm:pr-6">
               <p className="text-xs text-muted-foreground">Entradas</p>
               <p className="num mt-1 truncate text-base font-semibold text-success sm:text-xl">{fmtVal(c.totalEntradas)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                <span className="hidden sm:inline">Receitas {fmtVal(c.totalReceita)} · </span>
-                Rendimentos <span className="num font-semibold text-success">+{fmtVal(c.totalRend)}</span>
-                {saldoAnterior > 0 && c.totalRend > 0 ? <span className="hidden sm:inline"> ({((c.totalRend / saldoAnterior) * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%)</span> : null}
+              <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">
+                <span className="block">Receitas <span className="whitespace-nowrap">{fmtVal(c.totalReceita)}</span></span>
+                <span className="block">Rendimentos <span className="num whitespace-nowrap font-semibold text-success">+{fmtVal(c.totalRend)}</span>
+                {saldoAnterior > 0 && c.totalRend > 0 ? <span className="hidden sm:inline"> ({((c.totalRend / saldoAnterior) * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%)</span> : null}</span>
               </p>
             </div>
             <div className="min-w-0 border-x border-border px-3 sm:px-6">
@@ -143,19 +144,26 @@ export function DashboardView({
             {ref.corrente ? (
             <div className="border-t border-border pt-5">
               <h2 className="font-display text-xl font-semibold">Ritmo do mês</h2>
-              <p className="num mt-5 text-3xl font-semibold">{pct(Math.max(0, c.economiaReal), meta)}%</p>
-              <p className="mt-1 text-sm text-muted-foreground">da meta de economia de {fmtVal(meta)}</p>
+              <p className={cn('num mt-5 text-3xl font-semibold', bateuMeta && 'text-success')}>
+                {bateuMeta ? 'Meta batida' : `${Math.min(99, pct(Math.max(0, c.economiaReal), meta))}%`}
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                {bateuMeta
+                  ? `Economia de ${fmtVal(c.economiaReal)}, ${fmtVal(c.economiaReal - meta)} acima da meta de ${fmtVal(meta)}.`
+                  : `da meta de economia de ${fmtVal(meta)}`}
+              </p>
               <div className="mt-5 h-1.5 w-full overflow-hidden rounded-sm bg-muted">
                 <div
                   className={cn('h-full rounded-sm', bateuMeta ? 'bg-success' : 'bg-warning')}
-                  style={{ width: `${Math.min(100, Math.max(0, pct(c.economiaReal, meta)))}%` }}
+                  style={{ width: `${bateuMeta ? 100 : Math.min(99, Math.max(0, pct(c.economiaReal, meta)))}%` }}
                 />
               </div>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                {bateuMeta
-                  ? `Você superou a meta em ${fmtVal(c.economiaReal - meta)}.`
-                  : `Faltam ${fmtVal(Math.max(0, meta - c.economiaReal))} para bater a meta, com ${diasRestantes} ${diasRestantes === 1 ? 'dia' : 'dias'} restantes.`}
-              </p>
+              {!bateuMeta ? <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {`Faltam ${fmtVal(Math.max(0, meta - c.economiaReal))} para bater a meta, com ${diasRestantes} ${diasRestantes === 1 ? 'dia' : 'dias'} restantes.`}
+              </p> : null}
+              {c.totalEntradas > 0 ? <p className="mt-3 text-xs text-muted-foreground">
+                Você poupou {Math.round((c.economiaReal / c.totalEntradas) * 100)}% do que entrou no mês.
+              </p> : null}
             </div>
             ) : <div />}
 
@@ -182,7 +190,7 @@ export function DashboardView({
         </Reveal>
       ) : null}
 
-      <section className="flex flex-col gap-3">
+      <section className="finance-notices flex flex-col gap-3">
         <Reveal className="empty:hidden">
           <RecorrentesAviso uid={uid} ano={ano} mesId={mesId} data={data} recorrentes={recorrentes} onChanged={onChanged} />
         </Reveal>
@@ -237,14 +245,7 @@ export function DashboardView({
         </Reveal>
       </section>
 
-      <Button
-        size="icon"
-        aria-label="Novo lançamento"
-        onClick={onNovoLancamento}
-        className="fixed bottom-6 right-6 z-40 size-12 rounded-md shadow-overlay lg:hidden"
-      >
-        <Plus className="size-5" />
-      </Button>
+      <FloatingAddButton onClick={onNovoLancamento} />
     </div>
   );
 }
