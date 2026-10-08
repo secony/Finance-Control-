@@ -68,20 +68,27 @@ export function MonthView({
   onNovoLancamento, onEditarLancamento, onEditarMeta, onChanged,
 }: Props) {
   const [toDelete, setToDelete] = useState<Lancamento | null>(null);
-  const [filtro, setFiltro] = useState<'todos' | 'saidas' | 'entradas'>('todos');
-  const [rendimentosOnly, setRendimentosOnly] = useState(false);
-  // Reseta o filtro para "Todos" sempre que o mês (ou ano) muda.
-  useEffect(() => { setFiltro('todos'); setRendimentosOnly(false); }, [mesId, ano]);
-  const search = useSearch({ from: '/' });
-  const navigate = useNavigate({ from: '/' });
+  const search = useSearch({ from: '/_app/mes/$mes' });
+  const navigate = useNavigate({ from: '/mes/$mes' });
+  const rendimentosOnly = search.tipo === 'rendimento';
+  const [filtro, setFiltro] = useState<'todos' | 'saidas' | 'entradas'>(() => rendimentosOnly ? 'entradas' : 'todos');
+  const setRendimentosOnly = (v: boolean) => {
+    if (v === rendimentosOnly) return;
+    navigate({ search: (p) => ({ ...p, tipo: v ? 'rendimento' : undefined, ...(v ? { categoria: undefined } : {}) }), replace: true, resetScroll: false });
+  };
   const catAtiva = CATS_VIEW.find((cat) => slugCat(cat) === search.categoria) ?? null;
   const setCategoria = (cat: string | null) =>
     navigate({ search: (p) => ({ ...p, categoria: cat ? slugCat(cat) : undefined }), replace: true, resetScroll: false });
   const listaRef = useRef<HTMLElement>(null);
+  // Reseta o filtro para "Todos" quando o mês (ou ano) muda — não na primeira montagem.
   const mesAnterior = useRef(`${ano}-${mesId}`);
   useEffect(() => {
     const k = `${ano}-${mesId}`;
-    if (mesAnterior.current !== k) { mesAnterior.current = k; if (search.categoria) setCategoria(null); }
+    if (mesAnterior.current !== k) {
+      mesAnterior.current = k;
+      setFiltro('todos');
+      if (search.categoria || search.tipo) navigate({ search: (p) => ({ ...p, categoria: undefined, tipo: undefined }), replace: true, resetScroll: false });
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mesId, ano]);
   function clicarCategoriaTabela(cat: string) {
