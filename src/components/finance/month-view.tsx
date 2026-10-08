@@ -68,8 +68,8 @@ export function MonthView({
   onNovoLancamento, onEditarLancamento, onEditarMeta, onChanged,
 }: Props) {
   const [toDelete, setToDelete] = useState<Lancamento | null>(null);
-  const search = useSearch({ from: '/_app/mes/$mes' });
-  const navigate = useNavigate({ from: '/mes/$mes' });
+  const search = useSearch({ from: '/' });
+  const navigate = useNavigate({ from: '/' });
   const rendimentosOnly = search.tipo === 'rendimento';
   const [filtro, setFiltro] = useState<'todos' | 'saidas' | 'entradas'>(() => rendimentosOnly ? 'entradas' : 'todos');
   const setRendimentosOnly = (v: boolean) => {
@@ -123,7 +123,7 @@ export function MonthView({
   function verTodosRendimentos() {
     setFiltro('entradas');
     setRendimentosOnly(true);
-    if (catAtiva) setCategoria(null);
+
     requestAnimationFrame(() => listaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
   const casaCategoria = (l: { item: Lancamento; tipo: string }, cat: string) =>
