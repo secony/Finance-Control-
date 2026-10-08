@@ -196,6 +196,10 @@ body > div:has(> iframe[src*="lovable.dev"]),
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .finance-floating-add {
+    transition: none;
+  }
+
   .reveal {
     opacity: 1;
     transform: none;

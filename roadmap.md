@@ -12,7 +12,7 @@
 - [x] Ajustes finais — detalhamento de entradas, barras discretas e score por componentes.
 
 ## Layout celular — Início e Mês
-- [ ] Compactar rendimentos, filtrar Ver todos e corrigir cabeçalho/faixa de entradas.
-- [ ] Remover espaços vazios, tornar Reveal seguro e apresentar Meta batida.
-- [ ] Compartilhar botão flutuante com ocultação por rolagem e área segura.
-- [ ] Verificar tipos e preview autenticado em 390px.
+- [x] Compactar rendimentos, filtrar Ver todos e corrigir cabeçalho/faixa de entradas.
+- [x] Remover espaços vazios, tornar Reveal seguro e apresentar Meta batida.
+- [x] Compartilhar botão flutuante com ocultação por rolagem e área segura.
+- [x] Verificar tipos e preview autenticado em 390px.

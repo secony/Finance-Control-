@@ -422,7 +422,7 @@ export function MonthView({
 
       {/* Lançamentos */}
       <Reveal>
-      <section ref={listaRef} className="flex scroll-mt-6 flex-col gap-3">
+      <section ref={listaRef} className="flex scroll-mt-24 flex-col gap-3">
         <h2 className="font-display text-xl font-semibold">
           Lançamentos do mês
           {rendimentosOnly ? <span> · Rendimentos</span> : null}
