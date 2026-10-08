@@ -168,7 +168,7 @@ body > div:has(> iframe[src*="lovable.dev"]),
 
 /* Scroll reveal */
 .reveal {
-  opacity: 0;
+  opacity: 1;
   transform: translateY(8px);
   transition: opacity 280ms ease-out, transform 280ms ease-out;
   will-change: opacity, transform;
@@ -177,6 +177,22 @@ body > div:has(> iframe[src*="lovable.dev"]),
 .reveal-visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+.finance-notices > :empty {
+  display: none;
+}
+
+.finance-notices:not(:has(> :not(:empty))) {
+  display: none;
+}
+
+.finance-floating-add {
+  bottom: max(1.5rem, calc(env(safe-area-inset-bottom, 0px) + 1rem));
+}
+
+.finance-floating-add-hidden {
+  transform: translateY(calc(100% + 2rem + env(safe-area-inset-bottom, 0px)));
 }
 
 @media (prefers-reduced-motion: reduce) {

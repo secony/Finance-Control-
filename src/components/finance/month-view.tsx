@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import {
-  ArrowDownRight, ArrowUpRight, Download, FileText, Landmark, Pencil, Plus,
+  ArrowDownRight, ArrowRight, ArrowUpRight, Download, FileText, Landmark, Pencil, Plus,
   Receipt, Trash2, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -30,6 +30,8 @@ import { exportarCSV, exportarPDF } from '@/lib/finance/export';
 import { deleteLancamento } from '@/lib/finance/data';
 import { RecorrentesAviso } from './recorrentes-aviso';
 import { cn } from '@/lib/utils';
+import { FloatingAddButton } from './floating-add-button';
+import { filterTransactionKind } from '@/lib/finance/transaction-filter';
 
 interface Props {
   uid: string;
@@ -67,8 +69,9 @@ export function MonthView({
 }: Props) {
   const [toDelete, setToDelete] = useState<Lancamento | null>(null);
   const [filtro, setFiltro] = useState<'todos' | 'saidas' | 'entradas'>('todos');
+  const [rendimentosOnly, setRendimentosOnly] = useState(false);
   // Reseta o filtro para "Todos" sempre que o mês (ou ano) muda.
-  useEffect(() => { setFiltro('todos'); }, [mesId, ano]);
+  useEffect(() => { setFiltro('todos'); setRendimentosOnly(false); }, [mesId, ano]);
   const search = useSearch({ from: '/' });
   const navigate = useNavigate({ from: '/' });
   const catAtiva = CATS_VIEW.find((cat) => slugCat(cat) === search.categoria) ?? null;
@@ -82,6 +85,7 @@ export function MonthView({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mesId, ano]);
   function clicarCategoriaTabela(cat: string) {
+    setRendimentosOnly(false);
     if (catAtiva === cat) { setCategoria(null); return; }
     setCategoria(cat);
     requestAnimationFrame(() => listaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -109,9 +113,9 @@ export function MonthView({
     ...d.receitas.map((item) => ({ item, tipo: 'receitas' as const })),
     ...d.rendimentos.map((item) => ({ item, tipo: 'rendimentos' as const })),
   ]);
-  const rendRecentes = ordenarPorData(d.rendimentos.map((item) => ({ item }))).slice(0, 3).map((x) => x.item);
   function verTodosRendimentos() {
     setFiltro('entradas');
+    setRendimentosOnly(true);
     if (catAtiva) setCategoria(null);
     requestAnimationFrame(() => listaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
@@ -120,7 +124,8 @@ export function MonthView({
   const chips = CATS_VIEW.map((cat, i) => ({
     cat, i, count: lancamentos.filter((l) => casaCategoria(l, cat)).length,
   })).filter((x) => x.count > 0);
-  const daCategoria = catAtiva ? lancamentos.filter((l) => casaCategoria(l, catAtiva)) : lancamentos;
+  const porTipo = filterTransactionKind(lancamentos, rendimentosOnly);
+  const daCategoria = catAtiva ? porTipo.filter((l) => casaCategoria(l, catAtiva)) : porTipo;
   const totalSaidas = daCategoria.filter((l) => l.tipo === 'gastos').length;
   const totalEntradas = daCategoria.length - totalSaidas;
   const totalTodos = daCategoria.length;
@@ -153,8 +158,8 @@ export function MonthView({
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 pb-28 pt-2 lg:pb-10">
       <Reveal>
         <header className="border-b border-border pb-8">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
-            <p className="truncate font-display text-sm font-medium text-muted-foreground">{mesNome} de {ano}</p>
+          <div className="grid grid-cols-1 items-center gap-3 sm:flex sm:flex-wrap sm:justify-between">
+            <p className="min-w-0 font-display text-sm font-medium text-muted-foreground">{mesNome} de {ano}</p>
             <div className="flex shrink-0 items-center gap-2">
               <Button variant="ghost" size="sm" onClick={() => exportarCSV(data, ano, mesId)} aria-label="Exportar CSV do mês">
                 <Download className="size-4" /><span className="hidden sm:inline">CSV</span>
@@ -189,20 +194,9 @@ export function MonthView({
                   {d.rendimentos.length} {d.rendimentos.length === 1 ? 'lançamento' : 'lançamentos'}
                   {saldoAnterior > 0 ? ` · ${((c.totalRend / saldoAnterior) * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}% sobre o saldo anterior` : ''}
                 </p>
-                <ul className="mt-3 divide-y divide-border">
-                  {rendRecentes.map((r) => (
-                    <li key={r.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 py-2 text-sm">
-                      <span className="num text-xs text-muted-foreground">{dataCurtaLanc(r.data)}</span>
-                      <span className="truncate">{r.descricao || 'Rendimento'}</span>
-                      <span className="num font-semibold text-success">+{fmtVal(r.valor)}</span>
-                    </li>
-                  ))}
-                </ul>
-                {d.rendimentos.length > 3 ? (
-                  <Button variant="ghost" size="sm" className="mt-1 -ml-3" onClick={verTodosRendimentos}>
-                    Ver todos ({d.rendimentos.length})
-                  </Button>
-                ) : null}
+                <Button variant="outline" size="sm" className="mt-3" onClick={verTodosRendimentos}>
+                  Ver todos ({d.rendimentos.length}) <ArrowRight className="size-4" />
+                </Button>
               </>
             ) : (
               <p className="mt-1 text-sm text-muted-foreground">Nenhum rendimento neste mês ainda.</p>
@@ -213,7 +207,7 @@ export function MonthView({
             <div className="min-w-0 pr-3 sm:pr-6">
               <p className="text-xs text-muted-foreground">Entradas</p>
               <p className="num mt-1 truncate text-base font-semibold text-success sm:text-xl">{fmtVal(c.totalEntradas)}</p>
-              <p className="mt-1 truncate text-xs text-muted-foreground">Receitas {fmtVal(c.totalReceita)}</p>
+              <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">Receitas <span className="whitespace-nowrap">{fmtVal(c.totalReceita)}</span></p>
             </div>
             <div className="min-w-0 border-x border-border px-3 sm:px-6">
               <p className="text-xs text-muted-foreground">Saídas</p>
@@ -431,6 +425,7 @@ export function MonthView({
       <section ref={listaRef} className="flex scroll-mt-6 flex-col gap-3">
         <h2 className="font-display text-xl font-semibold">
           Lançamentos do mês
+          {rendimentosOnly ? <span> · Rendimentos</span> : null}
           {catAtiva ? <span> · {catAtiva}</span> : null}
           {' '}<span className="text-sm font-normal text-muted-foreground">({totalTodos})</span>
         </h2>
@@ -442,7 +437,7 @@ export function MonthView({
                 const Icon = CAT_LUCIDE[i];
                 return (
                   <button key={cat} type="button" aria-pressed={ativo}
-                    onClick={() => setCategoria(ativo ? null : cat)}
+                    onClick={() => { setRendimentosOnly(false); setCategoria(ativo ? null : cat); }}
                     className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                       ativo ? 'border-primary bg-primary/15 text-foreground' : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground')}>
                     <Icon className="size-3.5" style={{ color: CAT_VARS[i] }} />
@@ -456,7 +451,7 @@ export function MonthView({
           <ToggleGroup
             type="single"
             value={filtro}
-            onValueChange={(v) => { if (v) setFiltro(v as 'todos' | 'saidas' | 'entradas'); }}
+            onValueChange={(v) => { if (v) { setFiltro(v as 'todos' | 'saidas' | 'entradas'); setRendimentosOnly(false); } }}
             variant="outline"
             size="sm"
             className="shrink-0 self-start rounded-sm border border-border bg-muted/30 p-0.5 lg:self-auto"
@@ -473,6 +468,11 @@ export function MonthView({
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
+        {rendimentosOnly ? <div>
+          <Button variant="outline" size="sm" onClick={() => setRendimentosOnly(false)}>
+            Rendimentos <X className="size-3.5" aria-label="Limpar filtro de rendimentos" />
+          </Button>
+        </div> : null}
         {lancamentosFiltrados.length === 0 && catAtiva ? (
           <div className="flex flex-col items-start gap-3 border-y border-border py-8">
             <p className="text-sm text-muted-foreground">Nenhum lançamento nesta categoria{filtro !== 'todos' ? ' com este filtro' : ''}.</p>
@@ -555,6 +555,7 @@ export function MonthView({
         <ArrowDownRight className="size-3.5" />
         Dados sincronizados automaticamente entre seus dispositivos.
       </div>
+      <FloatingAddButton onClick={onNovoLancamento} />
     </div>
   );
 }
