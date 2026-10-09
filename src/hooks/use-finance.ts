@@ -12,7 +12,6 @@ export interface FinanceState {
   uid: string | null;
   email: string;
   ano: number;
-  setAno: (updater: (prev: number) => number) => void;
   data: AnoData;
   metas: Record<string, number>;
   setMetas: React.Dispatch<React.SetStateAction<Record<string, number>>>;
@@ -26,11 +25,10 @@ export interface FinanceState {
   reload: () => Promise<void>;
 }
 
-export function useFinance(): FinanceState {
+export function useFinance(ano: number): FinanceState {
   const [authReady, setAuthReady] = useState(false);
   const [uid, setUid] = useState<string | null>(null);
   const [email, setEmail] = useState('');
-  const [ano, setAnoState] = useState(() => new Date().getFullYear());
   const [data, setData] = useState<AnoData>(() => emptyAno());
   const [metas, setMetas] = useState<Record<string, number>>({});
   const [metasNomeadas, setMetasNomeadas] = useState<MetaNomeada[]>([]);
@@ -120,16 +118,8 @@ export function useFinance(): FinanceState {
     };
   }, [uid, ano, reload]);
 
-  const setAno = useCallback((updater: (prev: number) => number) => {
-    setAnoState((prev) => {
-      const next = updater(prev);
-      if (next > new Date().getFullYear() + 1) return prev;
-      return next;
-    });
-  }, []);
-
   return {
-    authReady, uid, email, ano, setAno, data, metas, setMetas,
+    authReady, uid, email, ano, data, metas, setMetas,
     metasNomeadas, metasCategorias, recorrentes, ajustes, saldoInicial, loading, loadError, reload: () => reload(),
   };
 }

@@ -68,8 +68,8 @@ export function MonthView({
   onNovoLancamento, onEditarLancamento, onEditarMeta, onChanged,
 }: Props) {
   const [toDelete, setToDelete] = useState<Lancamento | null>(null);
-  const search = useSearch({ from: '/' });
-  const navigate = useNavigate({ from: '/' });
+  const search = useSearch({ from: '/_app/mes/$mes' });
+  const navigate = useNavigate({ from: '/mes/$mes' });
   const rendimentosOnly = search.tipo === 'rendimento';
   const [filtro, setFiltro] = useState<'todos' | 'saidas' | 'entradas'>(() => rendimentosOnly ? 'entradas' : 'todos');
   const setRendimentosOnly = (v: boolean) => {
