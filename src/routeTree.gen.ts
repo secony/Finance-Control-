@@ -11,6 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AppIndexRouteImport } from './routes/_app.index'
+import { Route as AppAnualRouteImport } from './routes/_app.anual'
+import { Route as AppContasRouteImport } from './routes/_app.contas'
+import { Route as AppFixosRouteImport } from './routes/_app.fixos'
+import { Route as AppMetasRouteImport } from './routes/_app.metas'
+import { Route as AppRelatoriosRouteImport } from './routes/_app.relatorios'
+import { Route as AppMesMesRouteImport } from './routes/_app.mes.$mes'
 import { Route as ApiPublicHooksPluggySyncRouteImport } from './routes/api/public/hooks/pluggy-sync'
 
 const AppRoute = AppRouteImport.update({
@@ -22,6 +29,41 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAnualRoute = AppAnualRouteImport.update({
+  id: '/anual',
+  path: '/anual',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppContasRoute = AppContasRouteImport.update({
+  id: '/contas',
+  path: '/contas',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFixosRoute = AppFixosRouteImport.update({
+  id: '/fixos',
+  path: '/fixos',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMetasRoute = AppMetasRouteImport.update({
+  id: '/metas',
+  path: '/metas',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRelatoriosRoute = AppRelatoriosRouteImport.update({
+  id: '/relatorios',
+  path: '/relatorios',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMesMesRoute = AppMesMesRouteImport.update({
+  id: '/mes/$mes',
+  path: '/mes/$mes',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiPublicHooksPluggySyncRoute =
   ApiPublicHooksPluggySyncRouteImport.update({
     id: '/api/public/hooks/pluggy-sync',
@@ -30,31 +72,79 @@ const ApiPublicHooksPluggySyncRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AppRoute
+  '/': typeof AppIndexRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/anual': typeof AppAnualRoute
+  '/contas': typeof AppContasRoute
+  '/fixos': typeof AppFixosRoute
+  '/metas': typeof AppMetasRoute
+  '/relatorios': typeof AppRelatoriosRoute
+  '/mes/$mes': typeof AppMesMesRoute
   '/api/public/hooks/pluggy-sync': typeof ApiPublicHooksPluggySyncRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof AppRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/anual': typeof AppAnualRoute
+  '/contas': typeof AppContasRoute
+  '/fixos': typeof AppFixosRoute
+  '/metas': typeof AppMetasRoute
+  '/relatorios': typeof AppRelatoriosRoute
+  '/': typeof AppIndexRoute
+  '/mes/$mes': typeof AppMesMesRoute
   '/api/public/hooks/pluggy-sync': typeof ApiPublicHooksPluggySyncRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/_app': typeof AppRoute
+  '/_app': typeof AppRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
+  '/_app/anual': typeof AppAnualRoute
+  '/_app/contas': typeof AppContasRoute
+  '/_app/fixos': typeof AppFixosRoute
+  '/_app/metas': typeof AppMetasRoute
+  '/_app/relatorios': typeof AppRelatoriosRoute
+  '/_app/': typeof AppIndexRoute
+  '/_app/mes/$mes': typeof AppMesMesRoute
   '/api/public/hooks/pluggy-sync': typeof ApiPublicHooksPluggySyncRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/reset-password' | '/api/public/hooks/pluggy-sync'
+  fullPaths:
+    | '/'
+    | '/reset-password'
+    | '/anual'
+    | '/contas'
+    | '/fixos'
+    | '/metas'
+    | '/relatorios'
+    | '/mes/$mes'
+    | '/api/public/hooks/pluggy-sync'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/reset-password' | '/api/public/hooks/pluggy-sync'
-  id: '__root__' | '/_app' | '/reset-password' | '/api/public/hooks/pluggy-sync'
+  to:
+    | '/reset-password'
+    | '/anual'
+    | '/contas'
+    | '/fixos'
+    | '/metas'
+    | '/relatorios'
+    | '/'
+    | '/mes/$mes'
+    | '/api/public/hooks/pluggy-sync'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/reset-password'
+    | '/_app/anual'
+    | '/_app/contas'
+    | '/_app/fixos'
+    | '/_app/metas'
+    | '/_app/relatorios'
+    | '/_app/'
+    | '/_app/mes/$mes'
+    | '/api/public/hooks/pluggy-sync'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  AppRoute: typeof AppRoute
+  AppRoute: typeof AppRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicHooksPluggySyncRoute: typeof ApiPublicHooksPluggySyncRoute
 }
@@ -75,6 +165,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/': {
+      id: '/_app/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/anual': {
+      id: '/_app/anual'
+      path: '/anual'
+      fullPath: '/anual'
+      preLoaderRoute: typeof AppAnualRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/contas': {
+      id: '/_app/contas'
+      path: '/contas'
+      fullPath: '/contas'
+      preLoaderRoute: typeof AppContasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/fixos': {
+      id: '/_app/fixos'
+      path: '/fixos'
+      fullPath: '/fixos'
+      preLoaderRoute: typeof AppFixosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/metas': {
+      id: '/_app/metas'
+      path: '/metas'
+      fullPath: '/metas'
+      preLoaderRoute: typeof AppMetasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/relatorios': {
+      id: '/_app/relatorios'
+      path: '/relatorios'
+      fullPath: '/relatorios'
+      preLoaderRoute: typeof AppRelatoriosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/mes/$mes': {
+      id: '/_app/mes/$mes'
+      path: '/mes/$mes'
+      fullPath: '/mes/$mes'
+      preLoaderRoute: typeof AppMesMesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/public/hooks/pluggy-sync': {
       id: '/api/public/hooks/pluggy-sync'
       path: '/api/public/hooks/pluggy-sync'
@@ -85,8 +224,30 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppRouteChildren {
+  AppAnualRoute: typeof AppAnualRoute
+  AppContasRoute: typeof AppContasRoute
+  AppFixosRoute: typeof AppFixosRoute
+  AppMetasRoute: typeof AppMetasRoute
+  AppRelatoriosRoute: typeof AppRelatoriosRoute
+  AppIndexRoute: typeof AppIndexRoute
+  AppMesMesRoute: typeof AppMesMesRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppAnualRoute: AppAnualRoute,
+  AppContasRoute: AppContasRoute,
+  AppFixosRoute: AppFixosRoute,
+  AppMetasRoute: AppMetasRoute,
+  AppRelatoriosRoute: AppRelatoriosRoute,
+  AppIndexRoute: AppIndexRoute,
+  AppMesMesRoute: AppMesMesRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  AppRoute: AppRoute,
+  AppRoute: AppRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicHooksPluggySyncRoute: ApiPublicHooksPluggySyncRoute,
 }
