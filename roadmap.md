@@ -16,3 +16,5 @@
 - [x] Remover espaços vazios, tornar Reveal seguro e apresentar Meta batida.
 - [x] Compartilhar botão flutuante com ocultação por rolagem e área segura.
 - [x] Verificar tipos e preview autenticado em 390px.
+## Rotas por tela
+- [x] Layout _app, rotas filhas, ano/filtros na URL, testes 390px.

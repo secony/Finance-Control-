@@ -12,3 +12,4 @@
 - Início and Mês share FloatingAddButton for scroll-direction visibility and safe-area positioning, so mobile behavior remains consistent.
 - Transaction-kind filtering lives in a browser-safe helper with a focused test, so rendimento-only navigation cannot include receipts or expenses.
 - Reveal content stays visible before observer callbacks; observation only enhances motion, so delayed iOS observers never hide financial content.
+- Screens are child routes of the pathless _app layout, which owns useFinance, auth gate, shell and modals (via FinanceContext), so data/realtime load once across navigation.
