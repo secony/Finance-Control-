@@ -9,6 +9,10 @@ import {
 } from '@/lib/finance/constants';
 import { fmtVal } from '@/lib/finance/logic';
 import { exportarCSV, exportarCSVAnual, exportarPDF, exportarPDFAnual } from '@/lib/finance/export';
+import { PageShell } from './page-shell';
+import { SectionCard } from './section-card';
+import { StatIcon } from './category-icon';
+import { cn } from '@/lib/utils';
 
 interface Props {
   ano: number;
@@ -29,86 +33,67 @@ export function ReportsView({
   const mesNome = MESES_NOMES[MESES_IDS.indexOf(mesSelecionado)];
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-2 flex flex-col gap-6 duration-300">
-      <header>
-        <h1 className="font-display text-2xl font-semibold sm:text-3xl">Relatórios</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Exportações de {ano} centralizadas num só lugar.
-        </p>
-      </header>
+    <PageShell title="Relatórios" description={`Exportações de ${ano} num só lugar.`}>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Reveal>
+          <SectionCard title="Relatórios mensais" description="Escolha o mês e exporte os lançamentos ou o relatório completo.">
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={mesSelecionado} onValueChange={(v) => onMesChange(v as MesId)}>
+                <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {MESES_IDS.map((id, i) => <SelectItem key={id} value={id}>{MESES_NOMES[i]}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Button variant="outline" size="sm" onClick={() => exportarCSV(data, ano, mesSelecionado)}>
+                <Download className="size-4" /> CSV de {mesNome}
+              </Button>
+              <Button variant="outline" size="sm"
+                onClick={() => exportarPDF(data, metas, metasNomeadas, saldoInicial, ano, mesSelecionado, ajustes)}>
+                <FileText className="size-4" /> PDF de {mesNome}
+              </Button>
+            </div>
+          </SectionCard>
+        </Reveal>
 
-      <div className="divide-y divide-border border-y border-border">
-      <Reveal>
-        <section className="flex flex-col gap-4 py-5">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-display text-lg font-semibold">Relatórios mensais</h2>
-            <p className="text-sm text-muted-foreground">Escolha o mês e exporte os lançamentos ou o relatório completo.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Select value={mesSelecionado} onValueChange={(v) => onMesChange(v as MesId)}>
-              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {MESES_IDS.map((id, i) => <SelectItem key={id} value={id}>{MESES_NOMES[i]}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Button variant="outline" size="sm" onClick={() => exportarCSV(data, ano, mesSelecionado)}>
-              <Download className="size-4" /> CSV de {mesNome}
-            </Button>
-            <Button variant="outline" size="sm"
-              onClick={() => exportarPDF(data, metas, metasNomeadas, saldoInicial, ano, mesSelecionado, ajustes)}>
-              <FileText className="size-4" /> PDF de {mesNome}
-            </Button>
-          </div>
-        </section>
-      </Reveal>
-
-      <Reveal delay={60}>
-        <section className="flex flex-col gap-4 py-5">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-display text-lg font-semibold">Relatórios anuais</h2>
-            <p className="text-sm text-muted-foreground">Visão consolidada de {ano}: totais, evolução mensal, categorias e metas.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => exportarCSVAnual(data, ano)}>
-              <Download className="size-4" /> CSV do ano
-            </Button>
-            <Button variant="outline" size="sm"
-              onClick={() => exportarPDFAnual(data, metas, metasNomeadas, saldoInicial, ano, ajustes)}>
-              <FileText className="size-4" /> PDF anual
-            </Button>
-          </div>
-        </section>
-      </Reveal>
+        <Reveal delay={60}>
+          <SectionCard title="Relatórios anuais" description={`Visão consolidada de ${ano}: totais, evolução mensal, categorias e metas.`}>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => exportarCSVAnual(data, ano)}>
+                <Download className="size-4" /> CSV do ano
+              </Button>
+              <Button variant="outline" size="sm"
+                onClick={() => exportarPDFAnual(data, metas, metasNomeadas, saldoInicial, ano, ajustes)}>
+                <FileText className="size-4" /> PDF anual
+              </Button>
+            </div>
+          </SectionCard>
+        </Reveal>
+      </div>
 
       <Reveal delay={120}>
-        <section className="flex flex-col gap-4 py-5">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-display text-lg font-semibold">Reconciliação de saldo</h2>
-            <p className="text-sm text-muted-foreground">
-              Compare o saldo calculado pelo app com o saldo real da sua conta.
-            </p>
-          </div>
-          <Button variant="outline" size="sm" className="self-start" onClick={onConferirSaldo}>
-            <Scale className="size-4" /> Conferir saldo
-          </Button>
+        <SectionCard
+          title="Reconciliação de saldo"
+          description="Compare o saldo calculado pelo app com o saldo real da sua conta."
+          action={<Button variant="outline" size="sm" onClick={onConferirSaldo}><Scale className="size-4" /> Conferir saldo</Button>}
+        >
           {ajustes.length ? (
-            <div className="flex flex-col gap-1.5">
+            <ul className="divide-y divide-border">
               {ajustes.map((a) => (
-                <div key={a.id} className="flex items-center gap-3 border-t border-border py-2 text-xs first:border-t-0">
-                  <span className="w-20 shrink-0 font-medium">{MESES_NOMES[MESES_IDS.indexOf(a.mes)]}</span>
+                <li key={a.id} className="flex items-center gap-3 py-3 text-sm first:pt-0 last:pb-0">
+                  <StatIcon icon={Scale} color={a.diferenca >= 0 ? 'var(--success)' : 'var(--destructive)'} className="size-8" />
+                  <span className="w-24 shrink-0 font-medium">{MESES_NOMES[MESES_IDS.indexOf(a.mes)]}</span>
                   <span className="min-w-0 flex-1 truncate text-muted-foreground">{a.motivo || 'Sem motivo informado'}</span>
-                  <span className={a.diferenca >= 0 ? 'num text-success' : 'num text-destructive'}>
+                  <span className={cn('num shrink-0 font-semibold', a.diferenca >= 0 ? 'text-success' : 'text-destructive')}>
                     {a.diferenca >= 0 ? '+' : '−'}{fmtVal(Math.abs(a.diferenca))}
                   </span>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
-            <p className="text-xs text-muted-foreground">Nenhum ajuste registrado ainda.</p>
+            <p className="text-sm text-muted-foreground">Nenhum ajuste registrado ainda.</p>
           )}
-        </section>
+        </SectionCard>
       </Reveal>
-      </div>
-    </div>
+    </PageShell>
   );
 }

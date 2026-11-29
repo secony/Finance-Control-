@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarClock, Pencil, Plus, Target, Trash2 } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Pencil, Plus, Target, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -9,6 +9,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { ProgressBar } from './progress-bar';
 import { EmptyState } from './empty-state';
+import { PageShell } from './page-shell';
+import { StatIcon } from './category-icon';
 import { Reveal } from '@/components/ui/reveal';
 import { MESES_IDS, type AjusteSaldo, type AnoData, type MesId, type MetaNomeada } from '@/lib/finance/constants';
 import { calcularPrevisoes, calcularProgressoMeta, computeMes, computeSaldos, fmtVal, formatMesAno, saldoReferencia } from '@/lib/finance/logic';
@@ -25,6 +27,17 @@ interface Props {
   onEditar: (m: MetaNomeada) => void;
   onChanged: () => void;
 }
+
+/** Meses entre hoje e o prazo (AAAA-MM-DD). Null sem prazo. */
+function mesesAtePrazo(prazo: string | null): number | null {
+  if (!prazo) return null;
+  const [y, m] = prazo.split('-').map(Number);
+  if (!y || !m) return null;
+  const hoje = new Date();
+  return Math.max(0, (y - hoje.getFullYear()) * 12 + (m - 1 - hoje.getMonth()));
+}
+
+const meses = (n: number) => `${n} ${n === 1 ? 'mês' : 'meses'}`;
 
 export function GoalsView({ ano, data, saldoInicial, ajustes, metasNomeadas, onNova, onEditar, onChanged }: Props) {
   const [toDelete, setToDelete] = useState<MetaNomeada | null>(null);
@@ -50,19 +63,11 @@ export function GoalsView({ ano, data, saldoInicial, ajustes, metasNomeadas, onN
   }
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-2 flex flex-col gap-6 duration-300">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="truncate font-display text-2xl font-semibold sm:text-3xl">Metas &amp; objetivos</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {ano} · média de economia <span className="num">{fmtVal(mediaEconomia)}</span>/mês
-          </p>
-        </div>
-        <Button onClick={onNova} className="shrink-0">
-          <Plus className="size-4" /> Nova meta
-        </Button>
-      </header>
-
+    <PageShell
+      title="Metas e objetivos"
+      description={<>{ano} · média de economia <span className="num">{fmtVal(mediaEconomia)}</span>/mês</>}
+      actions={<Button onClick={onNova}><Plus className="size-4" /> Nova meta</Button>}
+    >
       {metasNomeadas.length === 0 ? (
         <EmptyState
           icon={Target}
@@ -75,52 +80,60 @@ export function GoalsView({ ano, data, saldoInicial, ajustes, metasNomeadas, onN
             const valorAtual = m.usaSaldoAtual ? saldoAtual : m.valorAtual;
             const p = calcularProgressoMeta({ valorAlvo: m.valorAlvo, valorAtual }, mediaEconomia);
             const concluida = p.pct >= 100;
+            const noPrazo = mesesAtePrazo(m.prazoDesejado);
+            const emRisco = !concluida && noPrazo != null && p.mesesNecessarios != null && p.mesesNecessarios > noPrazo;
             return (
               <Reveal key={m.id} delay={(i % 3) * 60} className="min-w-0">
-              <Card className={cn('flex h-full flex-col gap-4 p-5', concluida && 'border-success/40')}>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate font-display text-base font-semibold">{m.nome}</p>
-                    {m.prazoDesejado ? (
-                      <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                        <CalendarClock className="size-3.5 shrink-0" /> {formatMesAno(m.prazoDesejado)}
-                      </p>
-                    ) : null}
+                <Card className={cn('flex h-full flex-col gap-4 rounded-2xl p-5', concluida && 'border-success/50')}>
+                  <div className="flex items-start gap-3">
+                    <StatIcon icon={Target} color={concluida ? 'var(--success)' : 'var(--primary)'} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-display text-base font-semibold">{m.nome}</p>
+                      {m.prazoDesejado ? (
+                        <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                          <CalendarClock className="size-3.5 shrink-0" /> {formatMesAno(m.prazoDesejado)}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="flex shrink-0">
+                      <Button variant="ghost" size="icon" aria-label="Editar meta" onClick={() => onEditar(m)}>
+                        <Pencil className="size-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" aria-label="Excluir meta"
+                        className="text-destructive hover:text-destructive" onClick={() => setToDelete(m)}>
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex shrink-0">
-                    <Button variant="ghost" size="icon" aria-label="Editar meta" onClick={() => onEditar(m)}>
-                      <Pencil className="size-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" aria-label="Excluir meta"
-                      className="text-destructive hover:text-destructive" onClick={() => setToDelete(m)}>
-                      <Trash2 className="size-4" />
-                    </Button>
+
+                  <div className="flex items-end justify-between gap-2">
+                    <span className={cn('num text-2xl font-semibold', concluida && 'text-success')}>{fmtVal(valorAtual)}</span>
+                    <span className="num text-sm text-muted-foreground">de {fmtVal(m.valorAlvo)}</span>
                   </div>
-                </div>
 
-                <div className="flex items-end justify-between gap-2 border-t border-border pt-4">
-                  <span className={cn('num text-2xl font-semibold', concluida && 'text-success')}>
-                    {fmtVal(valorAtual)}
-                  </span>
-                  <span className="num text-sm text-muted-foreground">de {fmtVal(m.valorAlvo)}</span>
-                </div>
+                  <ProgressBar pct={p.pct} color={concluida ? 'var(--success)' : 'var(--primary)'} height="h-2" className="rounded-full" />
 
-                <ProgressBar pct={p.pct} color={concluida ? 'var(--success)' : 'var(--foreground)'} />
+                  <div className="flex items-start justify-between gap-3 text-xs">
+                    <span className="text-muted-foreground">
+                      {concluida
+                        ? 'Objetivo concluído!'
+                        : p.mesesNecessarios != null
+                          ? `Faltam ${fmtVal(p.falta)} · ~${meses(p.mesesNecessarios)}`
+                          : `Faltam ${fmtVal(p.falta)}`}
+                    </span>
+                    <span className={cn('num shrink-0 font-semibold', concluida && 'text-success')}>{p.pct.toFixed(0)}%</span>
+                  </div>
 
-                <div className="flex items-start justify-between gap-3 text-xs">
-                  <span className="text-muted-foreground">
-                    {concluida
-                      ? 'Objetivo concluído!'
-                      : p.mesesNecessarios != null
-                        ? `Faltam ${fmtVal(p.falta)} · ~${p.mesesNecessarios} ${p.mesesNecessarios === 1 ? 'mês' : 'meses'}`
-                        : `Faltam ${fmtVal(p.falta)}`}
-                  </span>
-                  <span className={cn('num shrink-0 font-semibold', concluida && 'text-success')}>{p.pct.toFixed(0)}%</span>
-                </div>
-                {m.usaSaldoAtual ? (
-                  <p className="text-[11px] text-muted-foreground">Atualiza sozinha com o seu saldo atual</p>
-                ) : null}
-              </Card>
+                  {emRisco ? (
+                    <p className="flex items-start gap-2 rounded-lg bg-warning/10 px-3 py-2 text-xs leading-relaxed text-warning">
+                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                      Prazo em risco: no ritmo atual leva ~{meses(p.mesesNecessarios as number)}, e o prazo é em {meses(noPrazo as number)}.
+                    </p>
+                  ) : null}
+                  {m.usaSaldoAtual ? (
+                    <p className="text-xs text-muted-foreground">Atualiza sozinha com o seu saldo atual</p>
+                  ) : null}
+                </Card>
               </Reveal>
             );
           })}
@@ -146,6 +159,6 @@ export function GoalsView({ ano, data, saldoInicial, ajustes, metasNomeadas, onN
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </PageShell>
   );
 }

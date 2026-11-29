@@ -8,11 +8,19 @@ import { Label } from '@/components/ui/label';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Reveal } from '@/components/ui/reveal';
 import { EmptyState } from './empty-state';
+import { PageShell } from './page-shell';
+import { SectionCard } from './section-card';
+import { StatIcon } from './category-icon';
 import type { ContaBancaria } from '@/lib/finance/constants';
 import { deleteConta, fetchContas, insertConta } from '@/lib/finance/data';
 import { listarContasPluggy, sincronizarAgora } from '@/lib/finance/pluggy.functions';
+import { cn } from '@/lib/utils';
 
 interface Props {
   uid: string;
@@ -57,6 +65,7 @@ export function ContasView({ uid, onChanged }: Props) {
   const [buscando, setBuscando] = useState(false);
   const [instituicao, setInstituicao] = useState('');
   const [encontradas, setEncontradas] = useState<ContaPluggy[]>([]);
+  const [toRemove, setToRemove] = useState<ContaBancaria | null>(null);
 
   const sync = useServerFn(sincronizarAgora);
   const listar = useServerFn(listarContasPluggy);
@@ -127,26 +136,25 @@ export function ContasView({ uid, onChanged }: Props) {
     }
   }
 
-  async function remover(id: string) {
+  async function confirmarRemocao() {
+    if (!toRemove) return;
     try {
-      await deleteConta(id);
+      await deleteConta(toRemove.id);
       await carregar();
       toast.success('Conta desconectada.');
     } catch (e) {
       toast.error((e as Error).message);
+    } finally {
+      setToRemove(null);
     }
   }
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-2 flex flex-col gap-6 duration-300">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-semibold sm:text-3xl">Contas conectadas</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Importação automática de transações via Open Finance (uma vez por dia).
-          </p>
-        </div>
-        <div className="flex gap-2">
+    <PageShell
+      title="Contas conectadas"
+      description="Importação automática de transações via Open Finance (uma vez por dia)."
+      actions={
+        <>
           <Button variant="outline" size="sm" onClick={sincronizar} disabled={sincronizando || !contas.length}>
             {sincronizando ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
             Sincronizar agora
@@ -154,11 +162,11 @@ export function ContasView({ uid, onChanged }: Props) {
           <Button size="sm" onClick={() => setAddOpen(true)}>
             <Plus className="size-4" /> Adicionar conta
           </Button>
-        </div>
-      </header>
-
+        </>
+      }
+    >
       {loading ? (
-        <p className="animate-pulse py-10 text-center text-sm text-muted-foreground">Carregando contas…</p>
+        <p className="animate-pulse py-10 text-center text-sm text-muted-foreground motion-reduce:animate-none">Carregando contas…</p>
       ) : contas.length === 0 ? (
         <EmptyState
           icon={Landmark}
@@ -166,28 +174,45 @@ export function ContasView({ uid, onChanged }: Props) {
           sub="Adicione uma conta do Open Finance para importar suas transações automaticamente."
         />
       ) : (
-        <div className="divide-y divide-border border-y border-border">
+        <div className="grid gap-4 md:grid-cols-2">
           {contas.map((c, i) => (
             <Reveal key={c.id} delay={i * 60}>
-              <div className="flex items-center gap-3 py-4">
-                <span className="shrink-0 text-muted-foreground">
-                  <Landmark className="size-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-display text-sm font-semibold">{c.instituicao}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {c.tipoConta || 'Conta'} · Última sincronização: {formatarData(c.ultimaSincronizacao)}
-                  </p>
+              <SectionCard>
+                <div className="flex items-center gap-3">
+                  <StatIcon icon={Landmark} color="var(--cat-2)" className="size-11" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-base font-semibold">{c.instituicao}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {c.tipoConta || 'Conta'} · Última sincronização: {formatarData(c.ultimaSincronizacao)}
+                    </p>
+                  </div>
+                  <Button variant="ghost" size="icon" aria-label={`Desconectar ${c.instituicao}`}
+                    className="text-destructive hover:text-destructive" onClick={() => setToRemove(c)}>
+                    <Trash2 className="size-4" />
+                  </Button>
                 </div>
-                <Button variant="ghost" size="icon" aria-label="Desconectar conta"
-                  className="text-destructive hover:text-destructive" onClick={() => remover(c.id)}>
-                  <Trash2 className="size-4" />
-                </Button>
-              </div>
+              </SectionCard>
             </Reveal>
           ))}
         </div>
       )}
+
+      <AlertDialog open={!!toRemove} onOpenChange={(v) => !v && setToRemove(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Desconectar conta?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {toRemove ? `${toRemove.instituicao} deixa de ser sincronizada. Os lançamentos já importados continuam no app.` : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={confirmarRemocao}>
+              Desconectar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent className="sm:max-w-md">
@@ -208,17 +233,21 @@ export function ContasView({ uid, onChanged }: Props) {
                 </Button>
               </div>
             </div>
-            {encontradas.length ? <div className="divide-y divide-border border-y border-border">{encontradas.map((c) => (
-              <div key={c.id} className="flex items-center gap-3 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{c.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {instituicao} · {c.subtype || c.type}{c.number ? ` · ${c.number}` : ''}
-                  </p>
-                </div>
-                <Button size="sm" onClick={() => adicionar(c)}>Conectar</Button>
-              </div>
-            ))}</div> : null}
+            {encontradas.length ? (
+              <ul className="divide-y divide-border rounded-xl border border-border">
+                {encontradas.map((c) => (
+                  <li key={c.id} className="flex items-center gap-3 px-3 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{c.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {instituicao} · {c.subtype || c.type}{c.number ? ` · ${c.number}` : ''}
+                      </p>
+                    </div>
+                    <Button size="sm" onClick={() => adicionar(c)}>Conectar</Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setAddOpen(false)}>Fechar</Button>
@@ -247,31 +276,31 @@ export function ContasView({ uid, onChanged }: Props) {
             const soma = (l: TxImportada[]) => l.reduce((a, t) => a + t.valor, 0);
             return (
               <div className="flex flex-col gap-3">
-                <div className="grid grid-cols-2 divide-x divide-border border-y border-border py-3">
-                  <div className="pr-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-success/10 p-3">
                     <p className="text-xs text-muted-foreground">Entradas ({entradas.length})</p>
-                    <p className="font-display text-lg font-bold text-success">{brl(soma(entradas))}</p>
+                    <p className="num text-lg font-bold text-success">{brl(soma(entradas))}</p>
                   </div>
-                  <div className="pl-3">
+                  <div className="rounded-xl bg-destructive/10 p-3">
                     <p className="text-xs text-muted-foreground">Saídas ({saidas.length})</p>
-                    <p className="font-display text-lg font-bold text-destructive">{brl(soma(saidas))}</p>
+                    <p className="num text-lg font-bold text-destructive">{brl(soma(saidas))}</p>
                   </div>
                 </div>
-                <div className="flex max-h-64 flex-col gap-2 overflow-y-auto">
+                <ul className="flex max-h-64 flex-col overflow-y-auto">
                   {resultado.transacoes.map((t, i) => (
-                    <div key={i} className="flex items-center gap-3 border-t border-border py-2 first:border-t-0">
+                    <li key={i} className="flex items-center gap-3 border-t border-border py-2 first:border-t-0">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm">{t.descricao}</p>
                         <p className="text-xs text-muted-foreground">
                           {new Date(t.data).toLocaleDateString('pt-BR')} · {t.tipo === 'gasto' ? 'Saída' : 'Entrada'}
                         </p>
                       </div>
-                      <span className={`font-display text-sm font-semibold ${t.tipo === 'gasto' ? 'text-destructive' : 'text-success'}`}>
-                        {t.tipo === 'gasto' ? '-' : '+'}{brl(t.valor)}
+                      <span className={cn('num text-sm font-semibold', t.tipo === 'gasto' ? 'text-destructive' : 'text-success')}>
+                        {t.tipo === 'gasto' ? '−' : '+'}{brl(t.valor)}
                       </span>
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             );
           })()}
@@ -281,6 +310,6 @@ export function ContasView({ uid, onChanged }: Props) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageShell>
   );
 }

@@ -1,67 +1,42 @@
-# Lote 1 — Início estilo Mobills (modo escuro)
+# App inteiro no estilo Mobills, em azul escuro (Lote 1 + 2)
 
-## 1. Copie os arquivos (mesmos caminhos do repositório)
-Novos: `insights.ts`, `insights.test.ts`, `category-icon.tsx`, `rosca-categorias.tsx`, `ritmo-chart.tsx`,
-`leitura-do-dia.tsx`, `contas-resumo.tsx`, `bottom-nav.tsx`.
-**Substitui** o existente: `src/components/finance/dashboard-view.tsx`.
+Este pacote **substitui** o `lote1-inicio-mobills.zip` anterior (inclui tudo dele).
 
-## 2. Edições em arquivos existentes
+## Aplicar (PowerShell, na raiz do repositório)
+```
+git checkout -b app-azul
+Expand-Archive -Path .\app-azul-lote1-2.zip -DestinationPath . -Force
+node aplicar-edicoes.mjs
+git rm src/components/finance/floating-add-button.tsx
+Remove-Item aplicar-edicoes.mjs, LEIA-ME.md
+bun install
+npx tsc --noEmit
+bun run dev
+```
+`aplicar-edicoes.mjs` faz as 4 edições pequenas em `_app.tsx`, `_app.index.tsx`, `export.ts` (cor do botão do PDF)
+e `AGENTS.md`. Se algum trecho não for encontrado, ele **não altera aquele arquivo** e diz qual edição fazer à mão:
 
-### src/styles.css
-a) No bloco `@theme inline`, troque os raios:
-```
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-  --radius-2xl: 1.25rem;
-  --radius-3xl: 1.75rem;
-```
-b) Ainda no `@theme inline`, junto das outras cores, acrescente:
-```
-  --color-hero: var(--hero);
-  --color-hero-foreground: var(--hero-foreground);
-  --color-hero-muted: var(--hero-muted);
-```
-c) Em `:root`, troque `--radius: 0.25rem;` por `--radius: 0.75rem;` e acrescente:
-```
-  --hero: oklch(0.40 0.15 293);
-  --hero-foreground: oklch(0.97 0.012 293);
-  --hero-muted: oklch(0.88 0.04 293);
-```
+- `_app.tsx`: importar `BottomNav`; trocar `px-4 py-6` do `<main>` por `px-4 pb-24 pt-6 ... lg:pb-6`; renderizar
+  `<BottomNav ano={search.ano} mesAtual={new Date().getMonth() + 1} onNovo={() => ctx.openNovoLancamento()} onMais={() => setNavOpen(true)} />` antes de `<LancamentoModal`.
+- `_app.index.tsx`: passar `onVerContas={() => navigate({ to: '/contas', search: (p) => ({ ano: p.ano }) })}` ao `DashboardView`.
+- `export.ts`: trocar `#7c3aed` por `#2563eb`.
 
-### src/routes/_app.tsx
-a) Import: `import { BottomNav } from '@/components/finance/bottom-nav';`
-b) Troque `<main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">` por
-   `<main className="min-w-0 flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-6">`
-c) Logo antes de `<LancamentoModal`, acrescente:
-```
-        <BottomNav
-          ano={search.ano}
-          mesAtual={new Date().getMonth() + 1}
-          onNovo={() => ctx.openNovoLancamento()}
-          onMais={() => setNavOpen(true)}
-        />
-```
+Depois de conferir, `git add -A`, commit, merge na `main` e `git push` (sem force). Publique no Lovable.
 
-### src/routes/_app.index.tsx
-Em `<DashboardView ... />` acrescente a prop:
-```
-      onVerContas={() => navigate({ to: '/contas', search: (p) => ({ ano: p.ano }) })}
-```
+## O que mudou
+- **Cor:** azul no lugar do violeta. Fundo `#080A0F`, azul `#388CF0`, cabeçalho `#12366A`. Para casar com o azul exato do portfólio,
+  altere só `--primary`, `--ring`, `--accent`, `--hero` e `--sidebar-*` em `src/styles.css`.
+- **Todas as telas:** Início, Mês, Anual, Metas, Fixos, Relatórios, Contas, login e nova senha, com cards, ícones em círculo e raios maiores.
+  `PageShell` e `SectionCard` unificam largura, cabeçalho e cards (corrige o alinhamento diferente entre rotas).
+- **Novo:** Leitura do dia, ritmo de gastos, rosca por categoria (Início, Mês, Anual), entradas × saídas por mês (Anual),
+  barra inferior no celular, aviso de "prazo em risco" nas metas, confirmação ao desconectar conta.
+- **Correções de auditoria:** borda dos campos com contraste ≥ 3:1, `h1` real em todas as telas, tabela do Mês sem `role="button"`
+  em `<tr>`, gráfico anual sem meses futuros, animações respeitam movimento reduzido, textos mínimos de 12px,
+  menu reorganizado (Planejamento / Dados) e "Fixos" renomeado para "Lançamentos fixos".
 
-### src/components/finance/month-view.tsx
-A barra inferior já tem o botão "+". Remova o botão flutuante para não duplicar:
-apague `import { FloatingAddButton } from './floating-add-button';` e `<FloatingAddButton onClick={onNovoLancamento} />`.
-(Depois pode apagar `floating-add-button.tsx` e as classes `.finance-floating-add*` do styles.css.)
-
-### AGENTS.md
-Troque a linha do FloatingAddButton por: "A navegação inferior (BottomNav, só no celular) é dona do botão de novo lançamento e respeita a área segura."
-
-## 3. Verifique
-`tsc` sem erros e `node --test` / `tsx --test src/lib/finance/insights.test.ts` (10 testes).
-
-## O que foi e não foi validado
-Validado no meu ambiente: tipos de todos os arquivos novos, 10 testes da lógica, renderização no servidor do Início
-com e sem dados. NÃO validado: aparência real, `Link` do TanStack com o seu routeTree, comportamento no celular,
-e a interação com as telas Mês/Anual (continuam no estilo antigo até o Lote 2; os raios novos afetam todas).
+## Validado e não validado
+Validado no meu ambiente: tipos (`tsc`) de todos os arquivos, 10 testes da lógica, renderização no servidor de 9 telas
+(com e sem dados) e o script de edições (LF, CRLF, repetição e falha segura).
+**Não validado:** aparência real, comportamento no celular, o `Link`/`useSearch` do TanStack com o seu `routeTree`,
+e os componentes `ui/*` reais (usei versões simplificadas só para tipar). O `tsc` do seu projeto é o juiz final.
+Mande capturas do desktop e do celular para eu ajustar o que não ficar bom.

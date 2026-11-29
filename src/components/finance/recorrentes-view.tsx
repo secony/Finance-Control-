@@ -5,13 +5,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { EmptyState } from './empty-state';
+import { PageShell } from './page-shell';
+import { SectionCard } from './section-card';
+import { StatIcon } from './category-icon';
 import { Reveal } from '@/components/ui/reveal';
 import type { Recorrente } from '@/lib/finance/constants';
 import { fmtVal } from '@/lib/finance/logic';
@@ -81,24 +84,22 @@ export function RecorrentesView({ recorrentes, onNovo, onChanged }: Props) {
 
   function lista(itens: Recorrente[]) {
     return (
-      <div className="divide-y divide-border border-y border-border">
+      <ul className="divide-y divide-border">
         {itens.map((r) => {
           const isGasto = r.tipo === 'gasto';
           const Icon = isGasto ? catIcon(r.categoria) : CalendarSync;
           const color = isGasto ? catColor(r.categoria) : 'var(--success)';
           return (
-            <div key={r.id} className={cn('flex items-center gap-3 py-3', !r.ativo && 'opacity-60')}>
-              <span className="shrink-0" style={{ color }}>
-                <Icon className="size-4" />
-              </span>
-              <div className="min-w-0 flex-1">
+            <li key={r.id} className={cn('flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0', !r.ativo && 'opacity-60')}>
+              <StatIcon icon={Icon} color={color} />
+              <div className="min-w-0 flex-1 basis-40">
                 <p className="truncate text-sm font-medium">{r.descricao || r.categoria || rotuloTipo[r.tipo]}</p>
                 <p className="truncate text-xs text-muted-foreground">
                   {rotuloTipo[r.tipo]}{isGasto && r.categoria ? ` · ${r.categoria}` : ''}
                   {r.semana ? ` · Semana ${r.semana}` : ''}
+                  {!r.ativo ? ' · Pausado' : ''}
                 </p>
               </div>
-              {!r.ativo ? <span className="shrink-0 text-xs text-muted-foreground">Pausado</span> : null}
               <span className={cn('num shrink-0 text-sm font-semibold', isGasto ? 'text-destructive' : 'text-success')}>
                 {isGasto ? '−' : '+'}{fmtVal(r.valor)}
               </span>
@@ -114,27 +115,19 @@ export function RecorrentesView({ recorrentes, onNovo, onChanged }: Props) {
                   <Trash2 className="size-4" />
                 </Button>
               </div>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
     );
   }
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-2 flex flex-col gap-6 duration-300">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="truncate font-display text-2xl font-semibold sm:text-3xl">Fixos</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Lançamentos que se repetem todo mês. Nada é lançado sem você confirmar.
-          </p>
-        </div>
-        <Button onClick={onNovo} className="shrink-0">
-          <Plus className="size-4" /> Novo lançamento
-        </Button>
-      </header>
-
+    <PageShell
+      title="Lançamentos fixos"
+      description="Lançamentos que se repetem todo mês. Nada é lançado sem você confirmar."
+      actions={<Button onClick={onNovo}><Plus className="size-4" /> Novo lançamento</Button>}
+    >
       {recorrentes.length === 0 ? (
         <EmptyState
           icon={CalendarSync}
@@ -144,23 +137,13 @@ export function RecorrentesView({ recorrentes, onNovo, onChanged }: Props) {
       ) : (
         <>
           <Reveal>
-            <section className="flex flex-col gap-3">
-              <h2 className="font-display text-lg font-semibold">
-                Ativos ({ativos.length})
-              </h2>
-              {ativos.length ? lista(ativos) : (
-                <p className="text-sm text-muted-foreground">Nenhuma recorrência ativa.</p>
-              )}
-            </section>
+            <SectionCard title={`Ativos (${ativos.length})`}>
+              {ativos.length ? lista(ativos) : <p className="text-sm text-muted-foreground">Nenhuma recorrência ativa.</p>}
+            </SectionCard>
           </Reveal>
           {pausados.length ? (
             <Reveal>
-              <section className="flex flex-col gap-3">
-                <h2 className="font-display text-lg font-semibold">
-                  Pausados ({pausados.length})
-                </h2>
-                {lista(pausados)}
-              </section>
+              <SectionCard title={`Pausados (${pausados.length})`}>{lista(pausados)}</SectionCard>
             </Reveal>
           ) : null}
         </>
@@ -170,6 +153,7 @@ export function RecorrentesView({ recorrentes, onNovo, onChanged }: Props) {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="font-display">Editar recorrência</DialogTitle>
+            <DialogDescription>Altera o valor e a descrição dos próximos lançamentos deste fixo.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
@@ -206,6 +190,6 @@ export function RecorrentesView({ recorrentes, onNovo, onChanged }: Props) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </PageShell>
   );
 }

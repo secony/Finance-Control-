@@ -13,7 +13,9 @@ const FOLGA = 1.5;
 const centro = (v: number) => (v >= 1000 ? 'R$' + Math.round(v).toLocaleString('pt-BR') : fmtVal(v));
 
 /** Rosca de despesas por categoria. Legenda em texto com valor e percentual (cor nunca é a única pista). */
-export function RoscaCategorias({ fatias, total }: { fatias: FatiaRosca[]; total: number }) {
+export function RoscaCategorias({
+  fatias, total, semLegenda = false,
+}: { fatias: FatiaRosca[]; total: number; semLegenda?: boolean }) {
   let acumulado = 0;
   const arcos = total > 0
     ? fatias.map((f) => {
@@ -49,6 +51,7 @@ export function RoscaCategorias({ fatias, total }: { fatias: FatiaRosca[]; total
           {centro(total)}
         </text>
       </svg>
+      {semLegenda ? null : (
       <ul className="w-full min-w-0 flex-1 space-y-2.5">
         {fatias.map((f) => (
           <li key={f.categoria} className="flex items-center gap-2.5 text-sm">
@@ -59,6 +62,7 @@ export function RoscaCategorias({ fatias, total }: { fatias: FatiaRosca[]; total
           </li>
         ))}
       </ul>
+      )}
     </div>
   );
 }
